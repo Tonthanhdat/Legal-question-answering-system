@@ -1,0 +1,83 @@
+# Python/runtime caches
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+.env/
+
+# Local secrets and machine-specific config
+.env
+.env.*
+!.env.example
+!.env.keys.example
+.env.keys
+.env.local
+*.pem
+*.key
+*.crt
+
+# IDE / OS noise
+.vscode/
+.idea/
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+tmp/
+temp/
+tmp_uploads/
+*.bak
+
+# Docker/database runtime volumes
+infra/data/
+infra/shared_uploads/
+**/data/db/
+**/data/databases/
+**/data/transactions/
+
+# Downloaded datasets and local corpora
+data_pipeline/download_data/
+data_pipeline/DuLieu_VBPL/
+data_pipeline/DuLieu_Test/
+data_pipeline/**/.cache/
+*.arrow
+*.parquet
+*.jsonl.gz
+
+# Generated benchmark/evaluation artifacts
+artifacts/
+evaluation/
+rag_payload.json
+
+# Reports, notes, generated PDFs and personal reasoning aids
+docs/
+report_research/
+report_product/
+UI_pic/
+*.synctex.gz
+*.aux
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.out
+*.toc
+
+# Local notebooks / reference files not required for running the project
+*.ipynb
+KL Nguyễn Minh Hiếu ver 3.pdf

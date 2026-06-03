@@ -1,0 +1,11 @@
+celery
+fastapi
+neo4j
+pydantic
+pymongo
+python-multipart
+redis
+requests
+uvicorn
+minio
+reportlab

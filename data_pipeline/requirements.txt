@@ -1,0 +1,11 @@
+celery
+datasets
+huggingface-hub
+minio
+neo4j
+pdfplumber
+pyarrow
+python-docx
+pymongo
+qdrant-client
+redis

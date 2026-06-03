@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # 1. GRAPH DATABASE (Lưu cấu trúc và quan hệ)
+  neo4j:
+    image: neo4j:5.12.0
+    container_name: law_neo4j
+    ports:
+      - "7474:7474" # Web Browser
+      - "7687:7687" # Bolt port cho Python
+    environment:
+      - NEO4J_AUTH=neo4j/password123
+    volumes:
+      - ./data/neo4j/data:/data
+    restart: unless-stopped
+
+  # 2. DOCUMENT DATABASE (Lưu Text dài, JSON, Chunking)
+  mongodb:
+    image: mongo:6.0
+    container_name: law_mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=admin123
+    volumes:
+      - ./data/mongodb:/data/db
+    restart: unless-stopped
+
+  # 3. OBJECT STORAGE (Lưu file Word/PDF vật lý)
+  minio:
+    image: minio/minio
+    container_name: law_minio
+    ports:
+      - "9000:9000" # API Port
+      - "9001:9001" # Web Console Port
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - ./data/minio:/data
+    restart: unless-stopped

@@ -1,0 +1,49 @@
+artifacts:
+  chunks: ../../artifacts/benchmark_artifacts/greennode_tvpl_retrieval_vn/chunks.jsonl
+  nodes: ../../artifacts/benchmark_artifacts/greennode_tvpl_retrieval_vn/nodes.jsonl
+  edges: ../../artifacts/benchmark_artifacts/greennode_tvpl_retrieval_vn/edges.jsonl
+  dense_index: ../../artifacts/benchmark_artifacts/greennode_tvpl_retrieval_vn/dense_index.npz
+
+benchmark: ../../artifacts/benchmark_artifacts/greennode_tvpl_retrieval_vn/benchmark.first_100.jsonl
+output_dir: ../../artifacts/evaluation/tvpl_three_way_first_100
+answer_output_dir: ../../artifacts/evaluation/tvpl_three_way_first_100_answers
+
+pipelines:
+  - name: bm25_no_graph
+    retrieval_mode: bm25
+    top_k: 10
+    use_graph: false
+    graph_hops: 1
+    graph_limit: 8
+    synthesize: true
+
+  - name: bm25_rerank_only
+    retrieval_mode: bm25
+    top_k: 10
+    use_graph: false
+    graph_hops: 1
+    graph_limit: 8
+    rerank: true
+    rerank_depth: 30
+    synthesize: true
+
+  - name: bm25_graph_safe_h1
+    retrieval_mode: bm25
+    top_k: 10
+    use_graph: true
+    graph_hops: 1
+    graph_limit: 8
+    graph_profile: safe
+    synthesize: true
+
+judge:
+  output_dir: ../../artifacts/evaluation/tvpl_three_way_first_100_judge
+  sample_limit: 60
+  max_answer_chars: 1600
+  pipelines:
+    - name: bm25_no_graph
+      label: RAG
+    - name: bm25_rerank_only
+      label: RAG-rerank
+    - name: bm25_graph_safe_h1
+      label: KL-RAG-only

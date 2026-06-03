@@ -1,0 +1,3 @@
+{"query_id":"q1","query":"quản lý đất lâm nghiệp","target_identifier":"doc_id","relevant_ids":["DOC_245_1998_QD_TTG_4159","DOC_87_1999_QD_UB_4260","DOC_26_1999_CT_UB_4262"],"expected_related_doc_ids":["DOC_26_1999_CT_UB_4262"]}
+{"query_id":"q2","query":"giao đất lâm nghiệp","target_identifier":"doc_id","relevant_ids":["DOC_245_1998_QD_TTG_4159","DOC_87_1999_QD_UB_4260"],"expected_related_doc_ids":["DOC_87_1999_QD_UB_4260"]}
+{"query_id":"q3","query":"tăng cường quản lý đất lâm nghiệp","target_identifier":"doc_id","relevant_ids":["DOC_26_1999_CT_UB_4262"],"expected_related_doc_ids":["DOC_23_1999_CT_UB_4266"]}

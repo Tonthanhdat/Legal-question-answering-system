@@ -1,0 +1,26 @@
+artifacts:
+  chunks: ../../artifacts/chunks/legal_chunks.1000.jsonl
+  nodes: ../../artifacts/kg/kg_nodes.1000.jsonl
+  edges: ../../artifacts/kg/kg_edges.1000.jsonl
+
+benchmark: ../benchmarks/artifact_graph_smoke.jsonl
+output_dir: ../../artifacts/evaluation/artifact_graph_smoke
+
+pipelines:
+  - name: bm25_no_graph
+    top_k: 10
+    use_graph: false
+    graph_hops: 1
+    graph_limit: 8
+
+  - name: bm25_graph_h1
+    top_k: 10
+    use_graph: true
+    graph_hops: 1
+    graph_limit: 8
+
+  - name: bm25_graph_h2
+    top_k: 10
+    use_graph: true
+    graph_hops: 2
+    graph_limit: 12

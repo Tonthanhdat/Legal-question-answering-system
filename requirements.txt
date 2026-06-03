@@ -1,0 +1,10 @@
+minio 
+pymongo 
+neo4j 
+python-docx 
+pdfplumber
+datasets
+huggingface-hub
+pyarrow
+streamlit 
+streamlit-agraph
