@@ -1,3 +1,28 @@
+# FILE MAP — backend_api/dependencies.py
+#
+# Vai trò: dependency injection cho settings, MongoDB, Celery và kiểm soát quyền.
+# Mỗi request có thể lấy `MongoHandler` mới rồi đóng trong generator `finally`;
+# Celery dùng Redis broker/backend theo Settings.
+#
+# Mô hình auth:
+# - `AuthenticatedUser` là user đã xác thực, gồm username/role/display_name.
+# - Bearer token được tìm trong `auth_sessions` của MongoDB.
+# - `x-admin-token` là cơ chế admin token riêng, được so với ADMIN_API_TOKEN.
+# - `_auth_not_configured()` cho biết hệ thống chưa có user/token để tránh bắt
+#   login trong môi trường local chưa cấu hình.
+#
+# Các mức quyền và tác động:
+# - `viewer`: xem nội dung công khai, search/library/chat tùy endpoint.
+# - `editor`: thêm preview/upload và theo dõi task ingestion.
+# - `admin`: các thao tác quản trị, publish/reject/lifecycle và dữ liệu chưa công bố.
+# - `require_authenticated_user`, `require_viewer_access`,
+#   `require_editor_access`, `require_admin_access`: dependency ném HTTP 401/403
+#   khi token thiếu, hết hạn hoặc role không đủ.
+# - `can_access_unpublished`: trả bool thay vì ném lỗi, dùng khi lọc document.
+#
+# Trạng thái auth: chưa cấu hình -> cho phép chế độ local theo rule endpoint;
+# session hợp lệ -> xác định role; session hết hạn/không tồn tại -> anonymous.
+
 from __future__ import annotations
 
 from collections.abc import Iterator

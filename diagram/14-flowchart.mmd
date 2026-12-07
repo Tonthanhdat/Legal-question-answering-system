@@ -1,0 +1,24 @@
+flowchart TD
+  START((Start)) --> MODE{User action}
+  MODE -->|Question| Q0[POST /api/v1/rag/query]
+  Q0 --> Q1[Resolve law type and query signals]
+  Q1 --> Q2[Retrieve published candidates from MongoDB]
+  Q2 --> Q3[Expand related nodes in Neo4j]
+  Q3 --> Q4[Rank and merge candidates]
+  Q4 --> Q5{Synthesis enabled?}
+  Q5 -- Yes --> Q6[GroundedAnswerSynthesizer / provider]
+  Q5 -- No --> Q7[Deterministic grounded response]
+  Q6 --> Q8[Return citations and answer]
+  Q7 --> Q8
+  MODE -->|Upload| I0[POST /ingestion/preview]
+  I0 --> I1[OCR/text extraction + metadata preview]
+  I1 --> I2[POST /ingestion/upload]
+  I2 --> I3[Create job and enqueue Celery]
+  I3 --> I4[Worker parse / persist / index]
+  I4 --> I5[Review queue]
+  I5 --> I6{Admin decision}
+  I6 -- Publish --> I7[Published document visible to QA/search]
+  I6 -- Reject --> I8[Rejected document]
+  I7 --> END((End))
+  I8 --> END
+  Q8 --> END

@@ -1,3 +1,13 @@
+# FILE MAP — backend_api/services/preview_graph_candidates.py
+#
+# Vai trò: tạo candidate quan hệ graph ở bước preview để người dùng/admin xem
+# trước khi publish. Hàm `build_preview_graph_candidates(document)` chỉ đọc
+# ParsedDocument, không ghi Neo4j và không làm thay đổi dữ liệu runtime.
+#
+# Output gồm summary và payload candidate dựa trên metadata/topic/article; payload
+# được gửi lại trong `graph_candidate_payload_json` khi upload và lưu vào metadata.
+# Đây là đề xuất quan hệ, khác với graph relation đã sync bởi `KnowledgeGraphBuilder`.
+
 from __future__ import annotations
 
 from collections import Counter

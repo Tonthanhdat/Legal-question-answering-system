@@ -1,0 +1,25 @@
+flowchart LR
+  UI[frontend_web<br/>HTML/CSS/JS] --> NGINX[Nginx<br/>/api proxy]
+  LEGACY[frontend_ui<br/>Streamlit legacy] -. fallback .-> API
+  NGINX --> API[FastAPI backend_api]
+  API --> AUTH[Auth router]
+  API --> QUERY[Query router<br/>search / library / RAG]
+  API --> ING[Ingestion router]
+  API --> CHAT[Chat router]
+  API --> RAG[ai_rag_engine<br/>retrieval / graph / synthesis]
+  API --> MONGO[(MongoDB)]
+  API --> NEO[(Neo4j)]
+  API --> REDIS[(Redis broker/backend)]
+  API --> MINIO[(MinIO)]
+  API --> ART[(artifacts/ read-only)]
+  ING --> REDIS
+  REDIS --> WORKER[Celery worker<br/>data_pipeline]
+  WORKER --> PARSE[Extract / normalize / parse]
+  WORKER --> MONGO
+  WORKER --> NEO
+  WORKER --> MINIO
+  WORKER --> QDRANT[(Qdrant optional)]
+  RAG --> MONGO
+  RAG --> NEO
+  RAG --> QDRANT
+  RAG --> LLM[Optional LLM provider]

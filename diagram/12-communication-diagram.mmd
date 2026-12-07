@@ -1,0 +1,25 @@
+flowchart LR
+  U[1 User] --- FE[2 frontend_web]
+  FE --- API[3 FastAPI backend]
+  API --- M[4 MongoDB]
+  API --- N[5 Neo4j]
+  API --- R[6 Redis]
+  R --- W[7 Celery worker]
+  W --- MI[8 MinIO]
+  W --- Q[9 Qdrant optional]
+  W --- N
+  W --- M
+  API --- RAG[10 ai_rag_engine]
+  RAG --- M
+  RAG --- N
+  RAG --- Q
+  RAG --- L[11 Optional LLM]
+  FE -. 1: request/response .-> API
+  API -. 2: query/persist .-> M
+  API -. 3: graph lookup .-> N
+  API -. 4: enqueue task .-> R
+  W -. 5: process + persist .-> MI
+  W -. 6: sync metadata .-> N
+  W -. 7: index vectors .-> Q
+  API -. 8: invoke retrieval .-> RAG
+  RAG -. 9: synthesize .-> L

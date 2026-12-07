@@ -1,3 +1,23 @@
+# FILE MAP — data_pipeline/models.py
+#
+# Vai trò: mô hình dữ liệu trung tâm chạy xuyên suốt parser -> persistence ->
+# graph/vector -> response/citation. Đọc file này để hiểu shape của tài liệu.
+#
+# Cấu trúc chính:
+# - `ParsedDocument`: doc_id/doc_code/title/law_type, publication/lifecycle/date,
+#   metadata, raw text và danh sách ArticleChunk.
+# - `ArticleChunk`: article_id, number/title/content, metadata và ClauseChunk.
+# - `ClauseChunk`: clause_id, article_id, clause_number/text/metadata.
+# - `IngestionResult`: document sau persist và số vector point được index.
+#
+# Identity: parser tạo doc/article/clause ID ổn định từ doc code; pipeline có thể
+# reassign khi metadata override official_code. `to_mongo_document()` của các
+# model là cầu nối sang collection legal_documents/articles/clauses.
+#
+# Metadata có thể chứa doc_role, is_penalty_rule, subject_scope, penalty_type,
+# fine_min/fine_max, collection và graph candidates; đây là dữ liệu hỗ trợ search
+# và ranking chứ không thay thế field chuẩn.
+
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field

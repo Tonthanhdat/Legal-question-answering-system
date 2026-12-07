@@ -1,3 +1,10 @@
+# FILE MAP — data_pipeline/Dockerfile
+#
+# Runtime image của Celery worker. Cài dependency data pipeline, copy pipeline +
+# ai_rag_engine + shared_config, rồi chạy `data_pipeline.workers.celery_app`
+# với concurrency=2. Worker không expose HTTP; nó nhận task từ Redis và ghi kết
+# quả vào MongoDB/Neo4j/MinIO/Qdrant theo pipeline.
+
 FROM python:3.10-slim
 
 WORKDIR /app

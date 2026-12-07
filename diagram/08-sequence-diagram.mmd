@@ -1,0 +1,27 @@
+sequenceDiagram
+  actor U as User
+  participant FE as frontend_web
+  participant API as FastAPI /rag/query
+  participant M as MongoDB
+  participant N as Neo4j
+  participant R as ai_rag_engine
+  participant L as Optional LLM
+  U->>FE: Submit legal question
+  FE->>API: POST /api/v1/rag/query
+  API->>M: Load published documents / article candidates
+  M-->>API: BM25 candidates and metadata
+  API->>N: Expand graph neighbors from seed docs/articles
+  N-->>API: Related docs, relations, penalty edges
+  API->>R: Build grounded context and citations
+  alt synthesize=true and provider configured
+    R->>L: Generate grounded answer
+    L-->>R: Answer text
+  else fallback
+    R-->>R: Build deterministic grounded answer
+  end
+  R-->>API: RagQueryResponse
+  API-->>FE: answer + citations + debug/context
+  FE->>API: POST /chat/sessions/{id}/turns
+  API->>M: Persist chat turn
+  M-->>API: Stored turn
+  API-->>FE: Turn response

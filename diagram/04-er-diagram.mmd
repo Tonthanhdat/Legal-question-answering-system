@@ -1,0 +1,66 @@
+erDiagram
+  LEGAL_DOCUMENTS ||--o{ ARTICLES : contains
+  ARTICLES ||--o{ CLAUSES : contains
+  LEGAL_DOCUMENTS ||--o{ INGESTION_JOBS : produces
+  CHAT_SESSIONS ||--o{ CHAT_TURNS : contains
+  AUTH_SESSIONS }o--|| USERS : identifies
+  LEGAL_DOCUMENTS }o--o{ LEGAL_DOCUMENTS : replaces
+  LEGAL_DOCUMENTS {
+    string doc_id PK
+    string doc_code
+    string title
+    string law_type
+    string status
+    string publication_status
+    string lifecycle_status
+    string version_group
+    string minio_url
+  }
+  ARTICLES {
+    string article_id PK
+    string doc_id FK
+    string article_number
+    string title
+    string content
+    int order
+  }
+  CLAUSES {
+    string clause_id PK
+    string article_id FK
+    string clause_number
+    string text
+    int order
+  }
+  INGESTION_JOBS {
+    string task_id PK
+    string doc_id
+    string job_status
+    string stage
+    string error
+  }
+  CHAT_SESSIONS {
+    string session_id PK
+    string client_id
+    string title
+    string backend_mode
+    int turn_count
+  }
+  CHAT_TURNS {
+    string turn_id PK
+    string session_id FK
+    string query
+    string response
+  }
+  AUTH_SESSIONS {
+    string session_id PK
+    string session_token
+    string username FK
+    string role
+    string expires_at
+    string revoked_at
+  }
+  USERS {
+    string username PK
+    string role
+    string display_name
+  }

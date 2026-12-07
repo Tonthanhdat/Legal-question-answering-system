@@ -1,3 +1,28 @@
+# FILE MAP — data_pipeline/pipeline.py
+#
+# Vai trò: orchestration trung tâm của ingestion. `IngestionPipeline` khởi tạo
+# MinIO/MongoDB/Neo4j/vector indexer, chọn parser và biến một file/raw text thành
+# document đã đồng bộ trên các storage.
+#
+# Hàm đầu mối:
+# - `__init__()`: tạo handlers; nếu vector indexing tắt thì QdrantVectorIndexer
+#   không load embedding model.
+# - `_select_parser()`: law_type=`labor` hoặc filename labor -> labor parser,
+#   còn lại generic parser.
+# - `_apply_metadata_overrides()`: áp title/code/role/date/publication/lifecycle,
+#   có thể reassign toàn bộ document/article/clause ID khi official_code đổi.
+# - `process_file()` / `process_raw_text()`: extract/parse/enrich rồi persist.
+# - `_persist_document()`: upload MinIO -> Mongo document/articles/clauses ->
+#   Neo4j graph -> Qdrant vector -> status ready.
+#
+# Trạng thái document:
+# - trước persist: publication draft/review_pending/published tùy override;
+#   storage_stage được tính là staging hoặc published.
+# - thành công: `status=ready`, ingestion job do worker cập nhật ready và thường
+#   `publication_status=review_pending`, cần review trước khi public.
+# - lỗi bất kỳ storage: `status=failed`, ghi error_message và raise để Celery
+#   đánh dấu FAILURE; các storage trước đó có thể đã được ghi nên cần kiểm tra.
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -67,12 +92,34 @@ class IngestionPipeline:
     def _reassign_document_identity(self, document, *, doc_code: str) -> None:
         document.doc_code = doc_code
         document.doc_id = build_doc_id(doc_code)
+        number_counts: dict[str, int] = {}
+        for article in document.articles:
+            number_counts[article.article_number] = number_counts.get(article.article_number, 0) + 1
+        number_occurrences: dict[str, int] = {}
         for article in document.articles:
             article.doc_id = document.doc_id
-            article.article_id = build_article_id(article.article_number, doc_code)
+            number_occurrences[article.article_number] = number_occurrences.get(article.article_number, 0) + 1
+            occurrence = number_occurrences[article.article_number]
+            article_identity = (
+                f"{article.article_number}_{occurrence}"
+                if number_counts[article.article_number] > 1 and occurrence > 1
+                else article.article_number
+            )
+            article.article_id = build_article_id(article_identity, doc_code)
+            clause_number_counts: dict[str, int] = {}
+            for clause in article.clauses:
+                clause_number_counts[clause.clause_number] = clause_number_counts.get(clause.clause_number, 0) + 1
+            clause_number_occurrences: dict[str, int] = {}
             for clause in article.clauses:
                 clause.article_id = article.article_id
-                clause.clause_id = build_clause_id(article.article_number, clause.clause_number, doc_code)
+                clause_number_occurrences[clause.clause_number] = clause_number_occurrences.get(clause.clause_number, 0) + 1
+                clause_occurrence = clause_number_occurrences[clause.clause_number]
+                clause_identity = (
+                    f"{clause.clause_number}_{clause_occurrence}"
+                    if clause_number_counts[clause.clause_number] > 1 and clause_occurrence > 1
+                    else clause.clause_number
+                )
+                clause.clause_id = build_clause_id(article_identity, clause_identity, doc_code)
 
     def _apply_metadata_overrides(self, document, *, metadata_overrides: dict[str, object] | None) -> None:
         if not metadata_overrides:

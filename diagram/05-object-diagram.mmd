@@ -1,0 +1,14 @@
+flowchart LR
+  DOC["doc_45_2019_QH14<br/>ParsedDocument<br/>title: Bộ luật Lao động<br/>status: ready<br/>publication: published"]
+  A1["article_45_2019_QH14_..._32<br/>ArticleChunk<br/>Điều 32"]
+  C1["clause_..._1<br/>ClauseChunk<br/>Khoản 1"]
+  MINIO["minio://legal-docs/docs/published/labor/doc.pdf"]
+  N4J_DOC["Neo4j node<br/>(:LegalDocument {id: doc_...})"]
+  N4J_A["Neo4j node<br/>(:Article {id: article_...})"]
+  Q["Qdrant point<br/>payload: doc_id/article_id/clause_id"]
+  DOC --> A1 --> C1
+  DOC --> MINIO
+  DOC -. same identity .-> N4J_DOC
+  A1 -. same identity .-> N4J_A
+  C1 -. indexed chunk .-> Q
+  N4J_A -->|BELONGS_TO| N4J_DOC

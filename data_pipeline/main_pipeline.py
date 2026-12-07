@@ -1,3 +1,10 @@
+# FILE MAP — data_pipeline/main_pipeline.py
+#
+# Vai trò: facade/CLI đồng bộ cho ingestion. `process_law_document()` mở context
+# `IngestionPipeline`, gọi `process_file()` và trả dict serializable; worker
+# Celery cũng dùng đúng hàm này nên CLI và runtime worker dùng chung logic.
+# `build_cli()`/`main()` chỉ là entry point chạy thủ công, không phải API server.
+
 from __future__ import annotations
 
 import argparse

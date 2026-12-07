@@ -1,3 +1,13 @@
+# FILE MAP — data_pipeline/text_extraction.py
+#
+# Vai trò: chuyển file `.txt`, `.docx`, `.pdf` thành raw text trước parser.
+# `extract_text()` là entry point được dùng bởi preview và ingestion worker;
+# `extract_text_from_legacy_doc()` là nhánh hỗ trợ format cũ.
+#
+# Trạng thái lỗi: file không hỗ trợ hoặc không đọc được sẽ raise để preview trả
+# lỗi/worker ghi job failed; file rỗng không tạo document hợp lệ. File gốc vẫn
+# được upload MinIO ở pipeline sau khi parse thành công.
+
 from __future__ import annotations
 
 from pathlib import Path

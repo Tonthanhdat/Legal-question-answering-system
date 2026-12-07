@@ -1,3 +1,13 @@
+# FILE MAP — ai_rag_engine/query_router.py
+#
+# Vai trò: phân loại nhẹ câu hỏi pháp luật trước retrieval. `normalize_text()`
+# tạo dạng so sánh; `infer_law_type(query)` trả domain như `labor` hoặc `general`
+# dựa trên keyword/phrase. Đây là rule-based router, không gọi LLM.
+#
+# Giá trị `law_type` tác động đến parser selection, Mongo/Qdrant filter và scoring.
+# Request có law_type explicit có thể override inference ở product query, trong khi
+# TVPL demo mode hiện ép về `general` để giới hạn seed corpus.
+
 from __future__ import annotations
 
 import re

@@ -1,3 +1,20 @@
+# FILE MAP — ai_rag_engine/config.py
+#
+# Vai trò: cấu hình retrieval/synthesis cho RAG, đồng thời nhúng `PipelineSettings`
+# để các engine dùng cùng database/config với ingestion.
+#
+# Field chính:
+# - `top_k`: số kết quả retrieval mặc định.
+# - `graph_preview_limit`, `graph_clause_limit`: giới hạn graph context.
+# - `vector_search_enabled`: cho phép dense/Qdrant path.
+# - `synthesis_enabled`: bật mặc định khi có OPENAI_API_KEY, có thể override
+#   bằng RAG_SYNTHESIS_ENABLED.
+# - `synthesis_provider`, `synthesis_api_style`, `synthesis_model`,
+#   `synthesis_base_url`, `synthesis_api_key_name`, timeout: cấu hình LLM.
+#
+# Synthesis không bắt buộc cho retrieval: thiếu key/tắt cờ thì engine vẫn trả
+# grounded fallback dựa trên citation/context.
+
 from __future__ import annotations
 
 from dataclasses import dataclass

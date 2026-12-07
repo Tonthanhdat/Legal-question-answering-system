@@ -1,3 +1,24 @@
+# FILE MAP — data_pipeline/config.py
+#
+# Vai trò: cấu hình hạ tầng dùng chung cho backend và worker.
+# `Settings` là immutable snapshot của MongoDB, Neo4j, MinIO, Qdrant và Redis.
+# `get_settings()` đọc environment trước, sau đó fallback `.env.keys` qua
+# `shared_config.secrets.get_setting()`.
+#
+# Field quan trọng:
+# - `mongo_uri`, `mongo_database`: database document/task/chat/auth.
+# - `neo4j_uri/user/password`: legal graph và relation expansion.
+# - `minio_endpoint`, credential, bucket, prefix staging/published/exports:
+#   lưu file gốc và file export; public endpoint dùng để tạo presigned URL.
+# - `qdrant_url`, `qdrant_collection`, `embedding_model_name`:
+#   vector index; `vector_indexing_enabled=False` mặc định thì ingestion không
+#   load model và `upsert_document()` trả 0.
+# - `celery_broker_url`, `celery_backend_url`: Redis queue/result.
+#
+# Trạng thái quan trọng: `MINIO_SECURE` đổi scheme; `VECTOR_INDEXING_ENABLED`
+# bật thêm Qdrant + SentenceTransformer; thiếu biến sẽ dùng localhost/default
+# phù hợp chạy ngoài Docker.
+
 from __future__ import annotations
 
 from dataclasses import dataclass

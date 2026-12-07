@@ -1,3 +1,33 @@
+# FILE MAP — backend_api/routers/ingestion.py
+#
+# Vai trò: toàn bộ vòng đời tài liệu từ preview/upload đến review, publish,
+# lifecycle, viewer và export. Đây là API điều phối; xử lý nặng sau upload chạy
+# ở worker Celery, không chạy đồng bộ trong request upload.
+#
+# Cấu hình/hằng số:
+# - `ALLOWED_EXTENSIONS`: chỉ nhận `.docx`, `.pdf`, `.txt`.
+# - `PUBLICATION_OPTIONS`: `draft`, `review_pending`, `published`, `rejected`.
+# - `PDF_FONT_*`: dùng khi export PDF có tiếng Việt.
+# - upload được ghi vào `BackendSettings.upload_staging_dir` bằng UUID filename.
+#
+# Endpoint và chuyển trạng thái:
+# - POST `/preview`: đọc file tạm, OCR LlamaParse nếu có key, extract local,
+#   parse và enrich metadata; không ghi document chính, không tạo Celery task.
+# - POST `/upload`: kiểm quyền editor, lưu file staging, tạo metadata overrides,
+#   gửi task `data_pipeline.ingest_document`, ghi ingestion_job=`queued` /
+#   `stage=confirmed`, trả task_id.
+# - GET `/tasks/{task_id}`: ghép Celery AsyncResult với ingestion_jobs MongoDB.
+# - GET `/review-queue`: lọc document theo publication status để admin/editor review.
+# - GET document/status/detail/related: đọc và kiểm visibility.
+# - PATCH publication: đổi publication status và cập nhật storage/publication data.
+# - PATCH lifecycle: đổi hiệu lực, ngày hết hạn, replaced_by, replaces, version_group.
+# - GET export.docx/pdf: dựng bản tải xuống từ document/article/clause.
+#
+# Pipeline upload thực tế:
+# upload -> staging file -> Redis/Celery -> workers.py -> pipeline.py ->
+# MinIO + MongoDB + Neo4j + tùy chọn Qdrant -> job ready/review_pending.
+# Nếu lỗi: job/document có `failed`, error được ghi lại và task thất bại.
+
 from __future__ import annotations
 
 from io import BytesIO

@@ -1,3 +1,13 @@
+# FILE MAP — ai_rag_engine/types.py
+#
+# Vai trò: dataclass output/input dùng chung giữa retriever, graph expansion,
+# artifact answer và API adapter. Các kiểu quan trọng: `RetrievalHit` cho một
+# kết quả chunk/article/clause; `GraphNeighbor`/`GraphExpansion` cho hàng xóm;
+# `RagAnswer` cho answer cuối gồm citations, context, warnings, trace và synthesis.
+#
+# `to_dict()`/asdict giúp debug response serializable. Thay đổi field ở đây có thể
+# ảnh hưởng trực tiếp schema adapter trong backend_api/routers/query.py.
+
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field

@@ -1,3 +1,11 @@
+/* FILE MAP — frontend_web/styles.css
+ *
+ * Lớp trình bày duy nhất của frontend web hiện tại. CSS variables ở :root là
+ * palette/layout tokens; các nhóm còn lại định dạng boot screen, shell, chat,
+ * search/library, document viewer, benchmark và admin. File không điều khiển
+ * state hay API; class/id được tạo và cập nhật bởi index.html + app.js.
+ */
+
 :root {
   --bg: #f3eee6;
   --panel: #fffaf5;

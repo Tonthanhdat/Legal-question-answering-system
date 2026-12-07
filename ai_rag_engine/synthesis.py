@@ -1,3 +1,23 @@
+# FILE MAP — ai_rag_engine/synthesis.py
+#
+# Vai trò: tầng grounded answer synthesis. Input không phải toàn corpus mà là
+# `grounding_context` gồm citations/top documents/graph context do retrieval tạo.
+# `GroundedAnswerSynthesizer.synthesize()` quyết định gọi provider hay fallback.
+#
+# Các bước:
+# - `_build_prompt_payload()`: đóng gói query, law_type, context, warnings.
+# - `_build_responses_body()` hoặc `_build_chat_completions_body()`: tạo request.
+# - gọi endpoint theo provider/config, parse output text.
+# - `_format_synthesized_answer*()`: chuẩn hóa answer.
+# - trả `SynthesisResult(answer, warnings, metadata)`.
+#
+# Trạng thái synthesis:
+# - disabled/not configured: không gọi mạng, answer để caller fallback, metadata
+#   ghi enabled/status tương ứng.
+# - enabled + success: answer là LLM grounded.
+# - enabled + timeout/HTTP/parse lỗi: warning + fallback, không làm mất citations.
+# Cần tránh hiểu nhầm: file này diễn đạt căn cứ; không chịu trách nhiệm tìm căn cứ.
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

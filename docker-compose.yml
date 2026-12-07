@@ -1,3 +1,11 @@
+# FILE MAP — docker-compose.yml
+#
+# Orchestration runtime chính. Neo4j/MongoDB/MinIO/Redis là hạ tầng; Qdrant thuộc
+# profile `vector`; backend phục vụ FastAPI; worker chạy Celery ingestion; frontend
+# thuộc profile `ui` và serve Nginx. Volume runtime ở infra/data, upload ở
+# infra/shared_uploads, artifact mount read-only vào backend. `depends_on` chỉ bảo
+# đảm bảo thứ tự start container, không đảm bảo dependency đã ready.
+
 services:
   neo4j:
     image: neo4j:5.12.0
@@ -28,7 +36,7 @@ services:
       - law_net
 
   minio:
-    image: minio/minio
+    image: bitnamilegacy/minio:2025.7.23
     container_name: law_minio
     ports:
       - "9000:9000"

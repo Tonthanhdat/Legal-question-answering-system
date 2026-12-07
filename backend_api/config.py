@@ -1,3 +1,31 @@
+# FILE MAP — backend_api/config.py
+#
+# Vai trò: gom cấu hình riêng của API từ environment hoặc `.env.keys`, sau đó
+# trả về immutable `BackendSettings`. File này không gọi database; nó chỉ chuẩn
+# bị dependency cho backend.
+#
+# Biến/cấu hình chính:
+# - `AuthSeedUser`: username/password/role/display_name của user seed.
+# - `BackendSettings.upload_dir`: thư mục upload dùng chung với worker.
+# - `upload_staging_dir`: `${UPLOAD_DIR}/staging`, nơi file còn chờ Celery.
+# - `api_prefix`: mặc định `/api/v1`.
+# - `admin_api_token`: token legacy/admin fallback.
+# - `auth_users`: danh sách parse từ `AUTH_USERS`, format user:password:role[:name].
+# - `auth_session_ttl_hours`: thời hạn session, tối thiểu 1 giờ.
+# - `auth_enabled`: True khi có ít nhất một user hợp lệ.
+# - `llamaparse_*`: bật OCR preview khi có `LLAMAPARSE_API_KEY`.
+# - `pipeline`: Settings của MongoDB/Neo4j/MinIO/Qdrant/Redis từ data_pipeline.
+#
+# Trạng thái cấu hình:
+# - Không có AUTH_USERS và không có ADMIN_API_TOKEN: auth có thể ở trạng thái
+#   chưa cấu hình; dependency sẽ quyết định endpoint nào được mở.
+# - Có ADMIN_API_TOKEN nhưng chưa có user `admin`: tự thêm admin seed dùng token
+#   làm password.
+# - Có LLAMAPARSE_API_KEY: preview thử OCR cloud, lỗi OCR vẫn fallback extract
+#   local; không có key: preview local với `ocr_status=disabled`.
+#
+# Hàm đầu mối: `_parse_auth_users()` và `get_settings()`.
+
 from __future__ import annotations
 
 from dataclasses import dataclass

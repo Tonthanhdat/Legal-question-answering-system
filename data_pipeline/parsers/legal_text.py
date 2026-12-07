@@ -1,3 +1,17 @@
+# FILE MAP — data_pipeline/parsers/legal_text.py
+#
+# Vai trò: parser generic và hàm tạo identity pháp lý.
+# - `build_doc_code()`: chuẩn hóa mã văn bản/tên file.
+# - `build_doc_id()`: tạo ID document ổn định từ doc code.
+# - `build_article_id()` và `build_clause_id()`: tạo ID phân cấp để MongoDB,
+#   Neo4j, Qdrant và citation dùng cùng một identity.
+# - `GenericLegalDocumentParser.parse()`: nhận raw text, tách title/article/clause,
+#   tạo ParsedDocument và metadata cơ bản.
+#
+# Trạng thái parse: text có heading/article rõ thì tạo hierarchy đầy đủ; text
+# thiếu cấu trúc vẫn cố tạo document/article phù hợp, còn field không suy ra được
+# để None/giá trị mặc định để metadata enrichment xử lý tiếp.
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -78,17 +92,33 @@ class GenericLegalDocumentParser(BaseParser):
             )
             return [fallback_article]
 
+        article_number_counts: dict[str, int] = {}
+        for match in matches:
+            number = match.group("number").strip()
+            article_number_counts[number] = article_number_counts.get(number, 0) + 1
+
         articles: list[ArticleChunk] = []
+        article_number_occurrences: dict[str, int] = {}
         for index, match in enumerate(matches, start=1):
             article_number = match.group("number").strip()
+            article_number_occurrences[article_number] = article_number_occurrences.get(article_number, 0) + 1
             article_title = (match.group("title") or "").strip()
             body_start = match.end()
             body_end = matches[index].start() if index < len(matches) else len(raw_text)
             article_body = raw_text[body_start:body_end].strip()
-            article_id = build_article_id(article_number, doc_code)
+            # Some legal instruments repeat article numbers in appendices. Keep
+            # the historic ID for the first occurrence, and disambiguate only
+            # subsequent occurrences so ordinary documents retain stable IDs.
+            occurrence = article_number_occurrences[article_number]
+            article_identity = (
+                f"{article_number}_{occurrence}"
+                if article_number_counts[article_number] > 1 and occurrence > 1
+                else article_number
+            )
+            article_id = build_article_id(article_identity, doc_code)
             clauses = self._extract_clauses(
                 article_id=article_id,
-                article_number=article_number,
+                article_number=article_identity,
                 doc_code=doc_code,
                 article_body=article_body,
                 law_type=law_type,
@@ -121,13 +151,26 @@ class GenericLegalDocumentParser(BaseParser):
         if not matches:
             return []
 
+        clause_number_counts: dict[str, int] = {}
+        for match in matches:
+            number = match.group("number").strip()
+            clause_number_counts[number] = clause_number_counts.get(number, 0) + 1
+
         clauses: list[ClauseChunk] = []
+        clause_number_occurrences: dict[str, int] = {}
         for index, match in enumerate(matches, start=1):
             clause_number = match.group("number").strip()
+            clause_number_occurrences[clause_number] = clause_number_occurrences.get(clause_number, 0) + 1
             clause_start = match.end()
             clause_end = matches[index].start() if index < len(matches) else len(article_body)
             clause_text = article_body[clause_start:clause_end].strip()
-            clause_id = build_clause_id(article_number, clause_number, doc_code)
+            occurrence = clause_number_occurrences[clause_number]
+            clause_identity = (
+                f"{clause_number}_{occurrence}"
+                if clause_number_counts[clause_number] > 1 and occurrence > 1
+                else clause_number
+            )
+            clause_id = build_clause_id(article_number, clause_identity, doc_code)
             clauses.append(
                 ClauseChunk(
                     clause_id=clause_id,

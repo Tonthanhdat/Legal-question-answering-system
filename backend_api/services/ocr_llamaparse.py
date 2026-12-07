@@ -1,3 +1,17 @@
+# FILE MAP — backend_api/services/ocr_llamaparse.py
+#
+# Vai trò: adapter tùy chọn cho LlamaParse trong bước preview, không phải bước
+# ingestion chính. Chỉ được gọi khi `BackendSettings.llamaparse_enabled=True`.
+#
+# Luồng: upload preview tạm -> gửi file cloud -> lấy job id -> poll status ->
+# lấy markdown. `OCRPreviewResult` chứa markdown_text, status, preview_source và
+# detail để ingestion router có thể fallback sang extract local khi disabled,
+# timeout hoặc API lỗi.
+#
+# Trạng thái OCR: disabled (không có key), submitted/processing (đang poll),
+# success (có markdown), failed (lỗi/timeout); failed không chặn preview vì
+# parser vẫn dùng structural/local text.
+
 from __future__ import annotations
 
 from dataclasses import dataclass

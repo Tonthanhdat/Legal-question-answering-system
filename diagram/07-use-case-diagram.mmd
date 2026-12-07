@@ -1,0 +1,35 @@
+flowchart LR
+  USER([Người dùng])
+  EDITOR([Editor])
+  ADMIN([Admin])
+  OP([Operator / Developer])
+  LLM([LLM provider optional])
+  subgraph SYS[Law QA System]
+    UC1((Đăng nhập / quản lý phiên))
+    UC2((Hỏi đáp pháp luật))
+    UC3((Tìm kiếm văn bản))
+    UC4((Duyệt thư viện / xem chi tiết))
+    UC5((Xem lịch sử chat))
+    UC6((Preview / OCR tài liệu))
+    UC7((Upload tài liệu))
+    UC8((Theo dõi ingestion task))
+    UC9((Duyệt / từ chối tài liệu))
+    UC10((Publish / lifecycle document))
+    UC11((Import corpus / graph))
+    UC12((Chạy benchmark / evaluation))
+  end
+  USER --> UC1
+  USER --> UC2
+  USER --> UC3
+  USER --> UC4
+  USER --> UC5
+  EDITOR --> UC6
+  EDITOR --> UC7
+  EDITOR --> UC8
+  ADMIN --> UC9
+  ADMIN --> UC10
+  OP --> UC11
+  OP --> UC12
+  UC2 -. synthesize .-> LLM
+  UC7 -. includes .-> UC6
+  UC10 -. follows .-> UC9

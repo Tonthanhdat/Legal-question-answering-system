@@ -1,3 +1,14 @@
+# FILE MAP — shared_config/secrets.py
+#
+# Vai trò: nguồn đọc cấu hình bí mật chung cho backend, worker và RAG.
+# Ưu tiên environment process; nếu thiếu thì đọc file `.env.keys` hoặc đường dẫn
+# từ `LAW_QA_SECRETS_FILE`. File parser hỗ trợ comment, `export KEY=VALUE` và
+# quote đơn/đôi; không log giá trị bí mật.
+#
+# `load_local_secrets()` được lru_cache để tránh đọc file mỗi lần get_setting();
+# `refresh_local_secrets()` xóa cache khi cần reload. Vì environment có ưu tiên,
+# thay đổi `.env.keys` sau khi process chạy cần refresh/restart mới chắc chắn có hiệu lực.
+
 from __future__ import annotations
 
 from functools import lru_cache

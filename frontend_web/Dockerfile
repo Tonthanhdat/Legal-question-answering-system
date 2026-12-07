@@ -1,3 +1,9 @@
+# FILE MAP — frontend_web/Dockerfile
+#
+# Image runtime frontend: copy nginx config, index.html, styles.css và app.js vào
+# nginx document root, expose 8501 và chạy nginx foreground. Không build bundle;
+# JavaScript source được serve trực tiếp.
+
 FROM nginx:alpine
 
 COPY ./frontend_web/nginx.conf /etc/nginx/conf.d/default.conf

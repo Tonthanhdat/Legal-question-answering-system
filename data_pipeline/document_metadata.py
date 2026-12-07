@@ -1,3 +1,15 @@
+# FILE MAP — data_pipeline/document_metadata.py
+#
+# Vai trò: suy luận metadata chuẩn từ title/raw_text/official_code và làm giàu
+# ParsedDocument trước khi persist. Các hàm `infer_doc_type`, `infer_issuing_body`,
+# `infer_issued_date`, `infer_legal_domain`, `infer_collection_title` dùng rule
+# text/filename, không gọi LLM hay database.
+#
+# `enrich_document_metadata(document)` là entry point; nó điền các field còn thiếu
+# và đồng bộ metadata document/article/clause cần cho search, filter, graph và
+# vector payload. Metadata override từ upload được áp dụng trước enrichment nên
+# giá trị người dùng nhập có thể thắng giá trị suy luận.
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -74,7 +86,17 @@ def infer_issuing_body(*, title: str, raw_text: str, official_title: str) -> str
 
 
 def infer_issued_date(raw_text: str) -> str | None:
+    # Dates in the legal basis section ("Căn cứ ... ngày ...") are not the
+    # instrument's issuance date. Only infer from the document header before
+    # the first legal-basis paragraph; when that header is missing, leave the
+    # date unset for explicit metadata or later enrichment.
     intro = raw_text[:2500]
+    legal_basis = re.search(r"(?i)\bcăn\s+cứ\b", intro)
+    if legal_basis:
+        intro = intro[: legal_basis.start()]
+    else:
+        intro = intro[:800]
+
     slash_match = _DATE_SLASH_PATTERN.search(intro)
     if slash_match:
         day = int(slash_match.group("day"))

@@ -1,3 +1,21 @@
+# FILE MAP — backend_api/routers/chat.py
+#
+# Vai trò: lưu lịch sử hội thoại, không thực hiện retrieval hay sinh câu trả lời.
+# Câu trả lời RAG được tạo ở `/rag/query`; router này chỉ nhận response đã tạo và
+# lưu turn để frontend tải lại.
+#
+# Endpoint:
+# - GET `/chat/sessions`: liệt kê session theo `client_id`, query và limit.
+# - POST `/chat/sessions`: tạo session mới với UUID, title, backend_mode.
+# - GET `/chat/sessions/{id}`: lấy summary và toàn bộ turns của đúng client.
+# - POST `/chat/sessions/{id}/turns`: append query/response/request_payload và
+#   tăng `turn_count`/`updated_at`.
+# - PATCH session: đổi title.
+# - DELETE session: archive/xóa theo implementation và client ownership.
+#
+# Trạng thái session cần theo dõi: created -> active (có turn) -> renamed hoặc
+# archived; `turn_count` là số turn đã lưu, không phải số lần gọi RAG.
+
 from __future__ import annotations
 
 from datetime import datetime, timezone

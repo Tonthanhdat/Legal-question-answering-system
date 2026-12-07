@@ -1,3 +1,11 @@
+# FILE MAP — backend_api/Dockerfile
+#
+# Runtime image của FastAPI backend. Cài dependency backend + pipeline vì API
+# import handlers/parsers/RAG; copy backend_api, ai_rag_engine, data_pipeline và
+# shared_config vào `/app`; `PYTHONPATH=/app` cho phép import package từ root.
+# Cài fonts-dejavu-core để export PDF tiếng Việt. Command cuối chạy
+# `uvicorn backend_api.main:app` trên port 8000.
+
 FROM python:3.10-slim
 
 WORKDIR /app

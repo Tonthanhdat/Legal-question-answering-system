@@ -1,3 +1,23 @@
+/* FILE MAP — frontend_web/app.js
+ *
+ * Vai trò: state, event handler, HTTP client và rendering của frontend product
+ * hiện tại. File được Nginx serve trực tiếp; mọi request API dùng prefix
+ * `/api/v1` và được proxy tới service backend.
+ *
+ * State chính: authSessionToken/adminToken/clientId; page; chatConfig,
+ * pendingChatQuery, chatHistory, latestRag; search; viewer; benchmark; admin.
+ * `latestRag` là response RAG dùng để render answer/citation/debug.
+ *
+ * Luồng chat: UI submit -> `api("/rag/query")` -> render response -> append turn
+ * vào `/chat/sessions/{id}/turns`. Retrieval không chạy trong browser.
+ * Luồng upload: `/ingestion/preview` -> metadata/OCR/candidate ->
+ * `/ingestion/upload` -> poll task -> review/publish.
+ *
+ * UI có loading/error/success; backend publication có draft/review_pending/
+ * published/rejected và lifecycle có active/expired/superseded/draft. Label ở
+ * đầu file chỉ để hiển thị; transition thật nằm ở backend.
+ */
+
 const API_PREFIX = "/api/v1";
 const ROOT_PAGES = {
   chat: "Hỏi đáp pháp luật",
@@ -555,14 +575,14 @@ async function runChatQuery(query, { useSeed = true } = {}) {
     top_k: Number(state.chatConfig.topK) || 8,
     synthesize: Boolean(state.chatConfig.synthesize),
     include_debug: true,
-    collection_title: TVPL_DEMO_COLLECTION_TITLE,
+    // collection_title: TVPL_DEMO_COLLECTION_TITLE,
   };
   if (state.chatConfig.lawType && state.chatConfig.lawType !== "auto") {
     payload.law_type = state.chatConfig.lawType;
   }
   if (useSeed && state.chatSeedDocument) {
     payload.seed_doc_id = state.chatSeedDocument.doc_id || null;
-    payload.seed_collection_title = TVPL_DEMO_COLLECTION_TITLE;
+    // payload.seed_collection_title = TVPL_DEMO_COLLECTION_TITLE;
     payload.seed_official_code = state.chatSeedDocument.official_code || null;
   }
 

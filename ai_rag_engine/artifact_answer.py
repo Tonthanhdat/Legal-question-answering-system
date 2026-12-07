@@ -1,3 +1,16 @@
+# FILE MAP — ai_rag_engine/artifact_answer.py
+#
+# Vai trò: facade `ArtifactGraphRAG` cho benchmark/artifact RAG. Nó nối
+# `ArtifactGraphRetriever` với `GroundedAnswerSynthesizer`, không phải pipeline
+# product Mongo/Neo4j mặc định khi `TVPL_DEMO_MODE=True`.
+#
+# `answer()` nhận query và các option top_k, retrieval_mode (bm25/dense/hybrid),
+# graph on/off/hops/limit/profile, rerank và synthesize; gọi retriever, dựng
+# citations/vector_hits/graph_expansion/grounding_context, tạo fallback answer,
+# rồi synthesis nếu bật. Không tìm thấy citation -> warning grounded context.
+#
+# Branch này được dùng khi backend tắt demo mode và cung cấp artifact dataset.
+
 from __future__ import annotations
 
 from typing import Any

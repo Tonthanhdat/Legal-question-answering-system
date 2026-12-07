@@ -1,0 +1,40 @@
+flowchart TB
+  subgraph HOST[Docker host]
+    NET[law_net bridge]
+    subgraph UI_NODE[UI container]
+      FE[law_frontend<br/>Nginx :8501]
+    end
+    subgraph APP_NODE[Application containers]
+      BE[law_backend<br/>FastAPI :8000]
+      CW[law_worker<br/>Celery data_pipeline]
+    end
+    subgraph DATA_NODE[Data containers]
+      MDB[law_mongodb<br/>MongoDB :27017]
+      N4J[law_neo4j<br/>Neo4j :7474/:7687]
+      MI[law_minio<br/>MinIO :9000/:9001]
+      RD[law_redis<br/>Redis :6379]
+      QD[law_qdrant<br/>Qdrant :6333/:6334<br/>profile vector]
+    end
+    VOL[(infra/data/*<br/>persistent volumes)]
+    UP[(infra/shared_uploads)]
+    ART[(artifacts/ read-only mount)]
+  end
+  BROWSER[User browser] --> FE
+  FE --> BE
+  BE --> MDB
+  BE --> N4J
+  BE --> MI
+  BE --> RD
+  BE -. optional .-> QD
+  CW --> RD
+  CW --> MDB
+  CW --> N4J
+  CW --> MI
+  CW -. optional .-> QD
+  MDB --> VOL
+  N4J --> VOL
+  MI --> VOL
+  QD --> VOL
+  BE --> UP
+  BE --> ART
+  CW --> UP

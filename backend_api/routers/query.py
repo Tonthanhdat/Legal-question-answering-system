@@ -1,3 +1,51 @@
+# FILE MAP — backend_api/routers/query.py
+#
+# Vai trò: router trung tâm của product runtime. File này phục vụ bốn nhóm:
+# search document, browse library, document/artifact detail và RAG query.
+# Frontend chính gọi trực tiếp các endpoint dưới `/api/v1`.
+#
+# Dependency/runtime:
+# - MongoDB qua `get_mongo_handler()` để đọc legal_documents/articles/clauses.
+# - Neo4j trực tiếp qua GraphDatabase để mở rộng quan hệ TVPL.
+# - `normalize_search_text()` chuẩn hóa tiếng Việt cho search/scoring.
+# - `infer_law_type()` đoán domain khi request để `law_type=auto`.
+# - `GroundedAnswerSynthesizer` gọi LLM nếu được bật, nếu không trả fallback.
+# - `ArtifactGraphRAG` và artifact helpers phục vụ benchmark dataset; chúng được
+#   import khi module load nhưng không phải nhánh mặc định khi TVPL_DEMO_MODE=True.
+#
+# Cờ và hằng số product:
+# - `TVPL_DEMO_MODE=True`: RAG mặc định gọi `_product_rag_response()` và ép
+#   `resolved_law_type="general"`, giới hạn collection `TVPL seed corpus`.
+# - `PRODUCT_*_ANCHORS`: nhận diện chủ đề gia đình, an toàn lao động, giao thông,
+#   xử phạt; `PRODUCT_SIGNAL_PHRASE_WEIGHTS` làm tăng điểm tài liệu khớp cụm từ.
+# - `TVPL_GRAPH_MAX_SEEDS`, `TVPL_GRAPH_NEIGHBORS_PER_SEED`: giới hạn graph.
+# - `TVPL_GRAPH_RELATION_WEIGHTS`: trọng số quan hệ khi tính điểm hàng xóm.
+#
+# Hàm đầu mối:
+# - `_product_rag_response()`: normalize query -> infer domain -> chọn document
+#   published -> score/merge -> graph expansion -> citations/grounding -> synthesize.
+# - `_tvpl_graph_expand()`: lấy neighbor document/article từ Neo4j.
+# - `search_documents()`: search và facet trên MongoDB; có nhánh artifact dataset.
+# - `browse_document_libraries()`: dựng collections/sections/library response.
+# - `rag_query()`: dispatcher giữa product mode và artifact mode.
+#
+# RAG request chính (`RagQueryRequest`): query, law_type, top_k, synthesize,
+# seed_doc_id/collection_title, artifact_dataset, retrieval_mode, graph hops/limit,
+# graph_profile, rerank và include_debug.
+#
+# RAG output (`RagQueryResponse`): answer, law_type, citations, grounding_context,
+# synthesis, warnings; khi `include_debug=True` thêm retrieval_trace, vector_hits
+# và graph_expansion.
+#
+# Trạng thái/nhánh ảnh hưởng kết quả:
+# - query rỗng: không có seed/candidate hợp lệ, thường trả cảnh báo/fallback.
+# - seed document + yêu cầu tóm tắt/phân tích: ưu tiên đúng document đã chọn.
+# - document chỉ được public khi publication=`published` và collection đúng mode.
+# - synthesis bật: answer có thể là LLM; synthesis tắt/lỗi: answer fallback có
+#   căn cứ và warning/metadata status.
+# - `TVPL_DEMO_MODE=False` và có artifact_dataset: chuyển sang ArtifactGraphRAG,
+#   dùng chunks/nodes/edges JSONL và tùy chọn BM25/dense/graph/rerank.
+
 from __future__ import annotations
 
 import json
@@ -177,7 +225,9 @@ PRODUCT_PENALTY_ANCHORS = (
     "muc phat",
     "vi pham hanh chinh",
 )
-TVPL_DEMO_MODE = True
+# TVPL_DEMO_MODE = True
+TVPL_DEMO_MODE = False
+
 TVPL_DEMO_COLLECTION_TITLE = "TVPL seed corpus"
 TVPL_GRAPH_RELATION_WEIGHTS = {
     "RELATED_TO": 1.6,

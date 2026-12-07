@@ -1,3 +1,27 @@
+# FILE MAP — backend_api/routers/auth.py
+#
+# Vai trò: API xác thực phiên người dùng dưới prefix `/auth`.
+#
+# Endpoint:
+# - GET `/session`: đọc Bearer session hiện tại, trả trạng thái anonymous hoặc
+#   user/role/expiry.
+# - POST `/login`: nhận username/password, đối chiếu seed users trong settings,
+#   tạo session token và ghi vào MongoDB `auth_sessions`.
+# - POST `/logout`: xóa/invalid session hiện tại nếu có.
+#
+# Biến/hàm chính:
+# - `_utc_now()`: thống nhất timestamp UTC cho expiry/created_at.
+# - `_user_response()`: chuyển AuthenticatedUser thành schema public.
+# - `get_backend_settings()`: cung cấp user seed và TTL.
+# - `get_mongo_handler()`: lưu session.
+#
+# Trạng thái xác thực:
+# - `auth_enabled=False`: local mode chưa có user; dependency có thể coi auth là
+#   chưa cấu hình tùy endpoint.
+# - login thành công: session token hợp lệ đến `AUTH_SESSION_TTL_HOURS`.
+# - token thiếu, sai hoặc hết hạn: request trở thành anonymous; endpoint yêu cầu
+#   role sẽ trả 401/403.
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone

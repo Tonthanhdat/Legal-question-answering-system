@@ -1,0 +1,22 @@
+flowchart LR
+  SRC[Legal files / raw text] --> ING[Ingestion API]
+  USER[User question] --> QA[Query API]
+  ING --> REDIS[(Redis queue)]
+  REDIS --> WORK[Celery worker]
+  WORK --> EXT[Extract / normalize / parse]
+  EXT --> OBJ[(MinIO objects)]
+  EXT --> DOC[(MongoDB documents/articles/clauses)]
+  EXT --> GRAPH[(Neo4j legal graph)]
+  EXT -. optional embeddings .-> VEC[(Qdrant vectors)]
+  QA --> RET[BM25 / keyword retrieval]
+  QA --> DOC
+  QA --> GRAPH
+  QA -. optional dense .-> VEC
+  RET --> EXP[Graph expansion + ranking]
+  GRAPH --> EXP
+  EXP --> GND[Grounding context + citations]
+  GND --> SYN[Optional LLM synthesis]
+  SYN --> ANS[Answer response]
+  ANS --> USER
+  USER --> CHAT[Chat persistence]
+  CHAT --> DOC

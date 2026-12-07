@@ -1,0 +1,12 @@
+flowchart LR
+  USER([End user]) --> SYS[Legal System QA]
+  EDITOR([Editor/Admin]) --> SYS
+  DEV([Developer / Operator]) --> SYS
+  SYS --> DOCS[(Legal corpus / uploaded files)]
+  SYS --> MONGO[(MongoDB)]
+  SYS --> NEO[(Neo4j legal graph)]
+  SYS --> OBJ[(MinIO object storage)]
+  SYS --> QUEUE[(Redis queue)]
+  SYS -. optional .-> VECTOR[(Qdrant vector store)]
+  SYS -. optional .-> LLM([LLM provider])
+  SYS --> OUT([Grounded answer, citations,<br/>search results, document status])

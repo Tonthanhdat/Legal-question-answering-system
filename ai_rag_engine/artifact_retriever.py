@@ -1,3 +1,19 @@
+# FILE MAP — ai_rag_engine/artifact_retriever.py
+#
+# Vai trò: retrieval offline trên các file artifact JSONL/optional dense index.
+# `ArtifactGraphRetriever` load chunks, graph nodes/edges và chọn BM25, dense hoặc
+# hybrid; sau đó có thể graph-expand theo profile/hops/limit và rerank.
+#
+# Thành phần:
+# - `ArtifactChunk`: record chunk/citation metadata.
+# - `BM25Index`: lexical retrieval.
+# - `DenseArtifactIndex`: dense embedding/index nếu có.
+# - `ArtifactGraph`: node/edge adjacency và graph expansion.
+# - graph gate/profile helpers: kiểm soát relation nào được phép mở rộng.
+#
+# Đây là code reachable qua benchmark artifact endpoint nhưng không phải nhánh
+# product mặc định hiện tại; đọc sau product query để tránh nhầm hai data path.
+
 from __future__ import annotations
 
 from collections import Counter, defaultdict

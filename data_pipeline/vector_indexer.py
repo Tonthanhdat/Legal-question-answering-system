@@ -1,4 +1,13 @@
-from __future__ import annotations
+# FILE MAP — data_pipeline/vector_indexer.py
+#
+# Vai trò: index article/clause vào Qdrant khi `VECTOR_INDEXING_ENABLED=True`.
+# Khi disabled, constructor không tạo client/model và `upsert_document()` trả 0,
+# vì vậy ingestion vẫn thành công mà không có vector index.
+#
+# Payload point gồm doc_id/article_id/clause_id, level, law_type, title, text và
+# metadata penalty/scope/fine. ID point dùng uuid5 ổn định từ article/clause ID;
+# encode bằng `embedding_model_name`, normalize embedding và upsert vào collection.
+# Qdrant lỗi sẽ propagate lên pipeline và làm document failed.
 
 from uuid import NAMESPACE_URL, uuid5
 

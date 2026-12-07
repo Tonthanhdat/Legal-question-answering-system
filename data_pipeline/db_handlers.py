@@ -1,3 +1,22 @@
+# FILE MAP — data_pipeline/db_handlers.py
+#
+# Vai trò: lớp persistence cho ba storage chính.
+#
+# `MinioHandler`: upload bytes/file, parse `minio://bucket/object`, tạo presigned
+# download URL public, copy object staging -> published. Prefix object do Settings
+# quyết định (`docs/staging`, `docs/published`, `docs/exports`).
+#
+# `MongoHandler`: mở collections `legal_documents`, `articles`, `clauses`,
+# `ingestion_jobs`, `chat_sessions`, `chat_turns`, `auth_sessions`; các upsert dùng
+# ID ổn định để chạy lại ingestion không tạo bản ghi trùng.
+#
+# `Neo4jHandler`: tạo constraint cho LegalDocument/Article/Clause và MERGE node;
+# lưu metadata, publication/lifecycle, MinIO URL và các relation pháp lý. Đây là
+# nguồn graph expansion cho query product.
+#
+# Trạng thái persistence không có transaction xuyên Mongo/Neo4j/MinIO/Qdrant;
+# pipeline phải bắt exception và ghi `failed`, nên khi debug cần kiểm tra từng store.
+
 from __future__ import annotations
 
 from datetime import timedelta

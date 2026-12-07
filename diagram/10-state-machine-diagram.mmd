@@ -1,0 +1,15 @@
+stateDiagram-v2
+  [*] --> queued: upload creates task
+  queued --> processing: worker starts
+  processing --> ready: parse + persist succeeds
+  processing --> failed: storage/parser error
+  failed --> queued: retry/re-upload
+  ready --> review_pending: default publication state
+  review_pending --> published: admin publish
+  review_pending --> rejected: admin reject
+  rejected --> review_pending: resubmit/review
+  published --> expired: effective period ends
+  published --> superseded: replaced by newer document
+  published --> draft: lifecycle update
+  expired --> published: corrected/re-published
+  superseded --> published: restored if policy allows

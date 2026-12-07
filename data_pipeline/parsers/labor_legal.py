@@ -1,3 +1,20 @@
+# FILE MAP — data_pipeline/parsers/labor_legal.py
+#
+# Vai trò: parser chuyên domain lao động và xử phạt, mở rộng generic parser bằng
+# metadata nghiệp vụ để RAG trả lời được đối tượng vi phạm và mức phạt.
+#
+# Hàm/khái niệm chính:
+# - `canonical_doc_code()`: canonicalize mã văn bản.
+# - party helpers: detect employer/employee/individual/organization và scope
+#   người vi phạm.
+# - money/rule helpers: parse_money_amount, extract_remedy_measures,
+#   build_penalty_rule, aggregate_penalty_rules, split point/violation segments.
+# - `LaborLegalDocumentParser`: parse article/clause, đánh dấu `is_penalty_rule`,
+#   `subject_scope`, `fine_min`, `fine_max`, `penalty_type`, remedies/topic.
+#
+# Các metadata này được dùng tiếp ở query scoring, Qdrant payload, citation và
+# fallback answer; sai parser có thể làm retrieval đúng văn bản nhưng sai mức phạt.
+
 from __future__ import annotations
 
 import json

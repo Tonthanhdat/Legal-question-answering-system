@@ -1,0 +1,90 @@
+classDiagram
+direction LR
+class IngestionPipeline {
+  +process_file(file_path, law_type)
+  +process_raw_text(raw_text, source_name, law_type)
+  -_persist_document(document)
+  -_select_parser(file_path, law_type)
+}
+class BaseParser {
+  <<abstract>>
+  +parse(text, source_path, law_type) ParsedDocument
+}
+class GenericLegalDocumentParser
+class LaborLegalDocumentParser
+class ParsedDocument {
+  +doc_id
+  +doc_code
+  +title
+  +law_type
+  +status
+  +publication_status
+  +lifecycle_status
+  +articles: ArticleChunk[]
+}
+class ArticleChunk {
+  +article_id
+  +doc_id
+  +article_number
+  +title
+  +content
+  +clauses: ClauseChunk[]
+}
+class ClauseChunk {
+  +clause_id
+  +article_id
+  +clause_number
+  +text
+}
+class MinioHandler {
+  +upload_file()
+  +upload_bytes()
+  +copy_object()
+  +build_download_url()
+}
+class MongoHandler {
+  +upsert_document()
+  +upsert_articles()
+  +upsert_ingestion_job()
+}
+class Neo4jHandler {
+  +upsert_document()
+  +upsert_article()
+  +upsert_clause()
+  +update_document_publication()
+}
+class QdrantVectorIndexer {
+  +upsert_document()
+}
+class ArtifactGraphRetriever {
+  +retrieve()
+}
+class HybridVectorRetriever {
+  +retrieve()
+}
+class GroundedAnswerSynthesizer {
+  +synthesize()
+}
+class ArtifactGraphRAG {
+  +answer()
+}
+class RagAnswer {
+  +query
+  +answer
+  +citations
+  +grounding_context
+  +warnings
+}
+BaseParser <|-- GenericLegalDocumentParser
+BaseParser <|-- LaborLegalDocumentParser
+ParsedDocument "1" *-- "many" ArticleChunk
+ArticleChunk "1" *-- "many" ClauseChunk
+IngestionPipeline --> BaseParser : parses
+IngestionPipeline --> MinioHandler : stores source
+IngestionPipeline --> MongoHandler : persists
+IngestionPipeline --> Neo4jHandler : builds graph
+IngestionPipeline --> QdrantVectorIndexer : indexes vectors
+ArtifactGraphRAG --> ArtifactGraphRetriever
+ArtifactGraphRAG --> GroundedAnswerSynthesizer
+ArtifactGraphRetriever --> HybridVectorRetriever
+ArtifactGraphRAG --> RagAnswer

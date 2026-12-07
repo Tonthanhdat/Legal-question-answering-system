@@ -1,0 +1,28 @@
+flowchart TD
+  S((Start)) --> F[Receive upload]
+  F --> P[Preview: extract text / OCR / metadata]
+  P --> C{Preview accepted?}
+  C -- No --> X[Return validation error]
+  C -- Yes --> U[Save uploaded file and create ingestion job]
+  U --> Q[Queue Celery task via Redis]
+  Q --> W[Worker loads task]
+  W --> E[Extract and normalize text]
+  E --> PARSE{Select parser by law_type?}
+  PARSE -->|labor| LP[Labor parser]
+  PARSE -->|general| GP[Generic legal parser]
+  LP --> EN[Enrich metadata]
+  GP --> EN
+  EN --> S3[Upload source to MinIO]
+  S3 --> DB[Upsert document/articles/clauses to MongoDB]
+  DB --> GRAPH[Sync hierarchy and relations to Neo4j]
+  GRAPH --> V{Vector indexing enabled?}
+  V -- Yes --> QD[Upsert embeddings to Qdrant]
+  V -- No --> READY[Mark document ready]
+  QD --> READY
+  READY --> REVIEW[review_pending queue]
+  REVIEW --> PUB{Admin publishes?}
+  PUB -- Yes --> PUBLISHED[Copy/persist published object<br/>status published]
+  PUB -- No --> REJECTED[status rejected or remains review_pending]
+  X --> E0((End))
+  PUBLISHED --> E1((End))
+  REJECTED --> E2((End))

@@ -1,3 +1,18 @@
+# FILE MAP — data_pipeline/workers.py
+#
+# Vai trò: Celery worker chạy task ingestion trong container `worker`.
+# `celery_app` dùng Redis broker/backend; task tên `data_pipeline.ingest_document`
+# phải khớp với `send_task()` trong backend_api/routers/ingestion.py.
+#
+# State transition của job MongoDB:
+# queued/confirmed (backend ghi trước khi gửi/nhận task) -> processing/stage
+# ingesting -> ready/stage review_pending khi thành công; hoặc failed/stage failed
+# khi exception. Celery `STARTED`, `SUCCESS`, `FAILURE` được ghi song song để API
+# ghép `AsyncResult` với ingestion_jobs.
+#
+# Task nhận file_path, law_type, metadata_overrides; gọi `process_law_document()`
+# rồi luôn đóng MongoHandler trong finally.
+
 from __future__ import annotations
 
 from datetime import datetime, timezone

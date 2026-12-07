@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L10,3 L0,6 Z" fill="#475569"/></marker>
+    <style>
+      .bg{fill:#f8fafc}.title{font:700 32px Inter,Arial,sans-serif;fill:#0f172a}.sub{font:400 16px Inter,Arial,sans-serif;fill:#475569}
+      .h{font:700 20px Inter,Arial,sans-serif;fill:#0f172a}.t{font:500 16px Inter,Arial,sans-serif;fill:#334155}.small{font:400 14px Inter,Arial,sans-serif;fill:#475569}
+      .box{stroke-width:2;rx:16}.front{fill:#e0f2fe;stroke:#0284c7}.api{fill:#ede9fe;stroke:#7c3aed}.rag{fill:#dcfce7;stroke:#16a34a}.data{fill:#fff7ed;stroke:#ea580c}.queue{fill:#fef3c7;stroke:#d97706}.bench{fill:#f1f5f9;stroke:#64748b}.line{stroke:#475569;stroke-width:2.5;fill:none;marker-end:url(#arrow)}.dash{stroke:#64748b;stroke-width:2;stroke-dasharray:7 7;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect class="bg" width="1600" height="1000"/>
+  <text class="title" x="70" y="64">Vietnamese Legal QA — General Architecture</text>
+  <text class="sub" x="70" y="94">Product runtime, ingestion, grounded RAG, document administration, and research artifacts</text>
+
+  <rect class="box front" x="70" y="170" width="300" height="210"/>
+  <text class="h" x="100" y="210">User interfaces</text>
+  <text class="t" x="100" y="246">frontend_web</text><text class="small" x="100" y="270">Nginx + HTML/CSS/JavaScript SPA</text>
+  <text class="t" x="100" y="308">frontend_ui</text><text class="small" x="100" y="332">Legacy Streamlit fallback</text>
+  <text class="small" x="100" y="360">Chat • search • viewer • admin • benchmark</text>
+
+  <rect class="box api" x="470" y="150" width="360" height="260"/>
+  <text class="h" x="500" y="190">backend_api</text>
+  <text class="t" x="500" y="226">FastAPI application</text>
+  <text class="small" x="500" y="255">auth • chat sessions • query/RAG</text>
+  <text class="small" x="500" y="280">document search • libraries • artifacts</text>
+  <text class="small" x="500" y="305">upload • preview • review • publish</text>
+  <text class="small" x="500" y="342">/api/v1/*  →  backend services</text>
+  <text class="small" x="500" y="370">request validation and access checks</text>
+
+  <rect class="box rag" x="930" y="140" width="300" height="280"/>
+  <text class="h" x="960" y="180">ai_rag_engine</text>
+  <text class="t" x="960" y="216">Query routing</text>
+  <text class="t" x="960" y="246">BM25 / dense retrieval</text>
+  <text class="t" x="960" y="276">Neo4j graph expansion</text>
+  <text class="t" x="960" y="306">citation and grounding trace</text>
+  <text class="t" x="960" y="336">optional LLM synthesis</text>
+  <text class="small" x="960" y="380">Product RAG + artifact RAG</text>
+
+  <rect class="box data" x="1320" y="120" width="220" height="120"/>
+  <text class="h" x="1350" y="160">MongoDB</text><text class="small" x="1350" y="190">documents, articles, clauses</text><text class="small" x="1350" y="212">jobs, chats, auth sessions</text>
+  <rect class="box data" x="1320" y="280" width="220" height="120"/>
+  <text class="h" x="1350" y="320">Neo4j</text><text class="small" x="1350" y="350">legal graph and relations</text><text class="small" x="1350" y="372">citations, amendments, rules</text>
+  <rect class="box data" x="1320" y="440" width="220" height="120"/>
+  <text class="h" x="1350" y="480">MinIO</text><text class="small" x="1350" y="510">PDF/DOC/TXT objects</text><text class="small" x="1350" y="532">staging and published areas</text>
+
+  <rect class="box queue" x="470" y="530" width="360" height="180"/>
+  <text class="h" x="500" y="570">data_pipeline worker</text>
+  <text class="t" x="500" y="606">Celery task: ingest_document</text>
+  <text class="small" x="500" y="636">extract → parse → enrich → persist</text>
+  <text class="small" x="500" y="662">updates ingestion_jobs in MongoDB</text>
+  <text class="small" x="500" y="688">Redis broker/backend</text>
+
+  <rect class="box api" x="930" y="520" width="300" height="190"/>
+  <text class="h" x="960" y="560">Ingestion services</text>
+  <text class="t" x="960" y="596">OCR/preview and metadata</text>
+  <text class="t" x="960" y="626">review queue and lifecycle</text>
+  <text class="t" x="960" y="656">publication status controls</text>
+  <text class="small" x="960" y="688">LlamaParse integration is optional</text>
+
+  <rect class="box bench" x="70" y="790" width="1470" height="130"/>
+  <text class="h" x="100" y="830">Offline research / benchmark lane</text>
+  <text class="t" x="100" y="868">scripts/ + configs/</text><text class="small" x="280" y="868">build chunks, graph, dense index, run retrieval and answer evaluations, LLM judge reports</text>
+  <text class="small" x="100" y="895">artifact bundles → JSONL chunks + graph bindings/edges + optional NumPy dense index → backend artifact endpoints or direct CLI evaluation</text>
+
+  <path class="line" d="M370 270 H470"/><path class="line" d="M830 270 H930"/>
+  <path class="line" d="M1230 220 H1320"/><path class="line" d="M1230 300 H1320"/>
+  <path class="line" d="M1230 360 C1280 360 1280 500 1320 500"/>
+  <path class="line" d="M650 410 V530"/><path class="line" d="M830 620 H930"/>
+  <path class="line" d="M1080 420 V520"/><path class="line" d="M1230 600 H1320"/>
+  <path class="dash" d="M650 710 V790"/><path class="dash" d="M1080 710 V790"/>
+  <text class="small" x="382" y="255">HTTP</text><text class="small" x="844" y="255">RAG call</text><text class="small" x="1270" y="205">reads/writes</text><text class="small" x="665" y="480">enqueue</text>
+</svg>

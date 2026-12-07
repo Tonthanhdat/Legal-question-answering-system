@@ -1,3 +1,26 @@
+# FILE MAP — backend_api/schemas.py
+#
+# Vai trò: hợp đồng dữ liệu Pydantic giữa frontend, backend và các service.
+# Đây là file cần đọc trước router vì tên field ở đây quyết định request/response
+# thực tế và các giá trị mặc định.
+#
+# Nhóm schema:
+# - Health/root: `HealthResponse`, `RootResponse`.
+# - Ingestion: upload accepted, task status, preview, review queue, document
+#   status/detail, publication/lifecycle update.
+# - Document: article/clause, search item, facet, library và artifact report.
+# - RAG: `RagQueryRequest` chứa query, law_type, top_k, synthesize, artifact
+#   retrieval/graph options và debug; `RagQueryResponse` chứa answer, citations,
+#   grounding_context, synthesis, warnings và trace tùy debug.
+# - Chat: session summary/detail/create/update và turn create/response.
+# - Auth: login, user, session status/response.
+#
+# Các trạng thái nghiệp vụ được biểu diễn dạng string (không phải enum cứng):
+# - publication: `draft`, `review_pending`, `published`, `rejected`.
+# - lifecycle: `active`, `expired`, `superseded`, `draft`.
+# - task/job: queued/processing/ready/failed qua các field status/stage.
+# Vì vậy cần đối chiếu router để biết transition nào thực sự được phép.
+
 from __future__ import annotations
 
 from typing import Any

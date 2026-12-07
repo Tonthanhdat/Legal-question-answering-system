@@ -1,3 +1,13 @@
+# FILE MAP — backend_api/services/preview_metadata_extractor.py
+#
+# Vai trò: bổ sung metadata suy ra trong preview khi file thiếu title/code/date.
+# `apply_preview_metadata_overrides()` đọc heading, tên file và text để điền
+# official title/code/issued date trước khi `enrich_document_metadata()` chạy.
+#
+# Đây là metadata tạm cho response preview; chỉ khi upload và worker persist thì
+# các giá trị mới đi vào MongoDB/Neo4j/MinIO/Qdrant. Nếu không suy ra được field,
+# giữ nguyên giá trị parser hoặc None, không tự publish document.
+
 from __future__ import annotations
 
 from pathlib import Path
