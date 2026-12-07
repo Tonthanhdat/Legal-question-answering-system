@@ -1,132 +1,153 @@
-# Vietnamese Legal RAG with Knowledge Graph
+# Legal System QA — Hỏi đáp pháp luật Việt Nam có dẫn nguồn
 
-This repository contains the source code for a Vietnamese legal question-answering and document-management system. The project combines Retrieval-Augmented Generation (RAG), BM25 retrieval, knowledge-graph expansion, document ingestion, legal citation rendering, and a web UI for legal QA and document administration.
+Legal System QA hỗ trợ tìm kiếm văn bản pháp luật, hỏi đáp dựa trên văn bản và quản lý quá trình đưa tài liệu mới vào kho. Câu trả lời kèm căn cứ để người dùng mở lại nguồn. Dự án cũng có nhánh nghiên cứu để so sánh BM25, dense/hybrid retrieval, mở rộng đồ thị và rerank.
 
-The runtime is intentionally organized as a multi-service application:
+> Đây là nguyên mẫu phục vụ học tập và nghiên cứu. Kết quả phụ thuộc vào dữ liệu đã nạp và cấu hình đang chạy; cần kiểm tra văn bản được dẫn trước khi áp dụng vào tình huống thực tế.
 
-- `backend_api/`: FastAPI backend exposing search, QA, document viewer, ingest, review queue, publication, auth, and task APIs.
-- `frontend_web/`: HTML/CSS/JavaScript frontend served by Nginx and connected to the backend API.
-- `frontend_ui/`: legacy Streamlit frontend kept as a fallback/reference implementation.
-- `data_pipeline/`: ingestion, parsing, metadata extraction, artifact import, graph import, and worker code.
-- `ai_rag_engine/`: artifact retrieval, answer synthesis, routing, scoring, and benchmark-facing RAG utilities.
-- `scripts/`: dataset, graph, benchmark, retrieval, answer generation, and LLM-judge scripts.
-- `configs/`: experiment configuration files.
-- `shared_config/`: shared constants and configuration helpers.
-- `infra/`: Docker-facing infrastructure configuration. Runtime database volumes are ignored by git.
+![Tổng quan hệ thống](image_of_project/fig-system-overview-v2.png)
 
-Large datasets, generated artifacts, local database volumes, reports, notebooks, and private keys are not committed. See `.gitignore` for the exact policy.
+## Mục lục
 
-## Main Capabilities
+- [Tính năng](#tính-năng)
+- [Kiến trúc và cách hoạt động](#kiến-trúc-và-cách-hoạt-động)
+- [Cấu trúc repository](#cấu-trúc-repository)
+- [Chạy thử](#chạy-thử)
+- [Chuẩn bị dữ liệu](#chuẩn-bị-dữ-liệu)
+- [Nghiên cứu và đánh giá](#nghiên-cứu-và-đánh-giá)
+- [Video demo](#video-demo)
 
-- Legal QA over the TVPL-focused corpus with grounded citations.
-- BM25 retrieval with knowledge-graph expansion for graph-aware QA.
-- Optional LLM answer synthesis through keys configured in `.env.keys`.
-- Legal document search and viewer with citation navigation.
-- Document upload, OCR/preview, metadata extraction, ingest task creation, review queue, publish/reject flow.
-- MongoDB, Neo4j, MinIO, Redis, backend, worker, and frontend orchestration through Docker Compose.
-- Research scripts for comparing `RAG`, `RAG-rerank`, and `KL-RAG-only`.
+## Tính năng
 
-## Repository Hygiene
+| Khu vực                         | Chức năng chính                                                                                                                                                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hỏi đáp pháp luật** | Đặt câu hỏi, xem câu trả lời và trích dẫn, mở văn bản liên quan, lưu và tìm lại hội thoại. Giao diện cho phép chọn nguồn dữ liệu và một số cấu hình truy xuất. |
+| **Văn bản pháp luật**  | Tìm kiếm và lọc văn bản, duyệt kho, đọc nội dung theo điều/khoản, xem thông tin hiệu lực, tải hoặc xuất tài liệu khi dữ liệu hỗ trợ.                                  |
+| **Quản trị tài liệu**  | Xem trước file/metadata, tải tài liệu lên, theo dõi tác vụ, duyệt tài liệu chờ xuất bản và cập nhật trạng thái hiệu lực theo quyền truy cập.                           |
+| **Benchmark artifact**     | Xem báo cáo thực nghiệm đã tạo và thử các phương án truy xuất trên artifact đã chuẩn bị.                                                                                    |
 
-The repository is prepared for pushing source code, not local runtime state. The following are intentionally ignored:
+### Giao diện
 
-- Local secrets: `.env.keys`, `.env`, `.env.*`.
-- Runtime database/object-store volumes: `infra/data/`, `infra/shared_uploads/`.
-- Downloaded corpora and dataset caches: `data_pipeline/download_data/`, `data_pipeline/DuLieu_VBPL/`, `data_pipeline/DuLieu_Test/`.
-- Generated benchmark outputs: `artifacts/`, `evaluation/`.
-- Reports and reasoning/support documents: `docs/`, `report_research/`, `report_product/`, `UI_pic/`.
-- Local notebooks, generated PDFs, LaTeX auxiliary files, logs, caches, and OS/IDE noise.
+| Hỏi đáp và căn cứ                                       | Tìm kiếm và đọc văn bản                                  |
+| ------------------------------------------------------------- | --------------------------------------------------------------- |
+| ![Giao diện hỏi đáp](image_of_project/fig-ui-chat1.1.png) | ![Giao diện xem văn bản](image_of_project/fig-ui-viewer.png) |
 
-If a fresh clone needs the full research/product data state, regenerate or restore those ignored folders separately.
+| Xem trước, nạp tài liệu                                      | Theo dõi tác vụ và tài liệu                                        |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| ![Giao diện nạp tài liệu](image_of_project/fig-ui-ingest.png) | ![Giao diện theo dõi tài liệu](image_of_project/fig-ui-task-doc.png) |
 
-## Requirements
+Các ảnh là màn hình minh họa được lưu trong repository; nội dung thực tế tùy dữ liệu và cấu hình đang chạy.
 
-- Docker Desktop with Docker Compose.
-- Python 3.10+ if running scripts outside Docker.
-- API keys in `.env.keys` if LLM synthesis or LLM judge is enabled.
+## Kiến trúc và cách hoạt động
 
-Create the local key file:
+![Kiến trúc ứng dụng](architecture/main_project_architecture.svg)
 
-```powershell
-Copy-Item .env.keys.example .env.keys
+Giao diện `frontend_web` là ứng dụng HTML/CSS/JavaScript được Nginx phục vụ. Các yêu cầu `/api` đi đến `backend_api` (FastAPI), nơi điều phối tài khoản, hội thoại, tìm kiếm, hỏi đáp và quản trị tài liệu. `data_pipeline` xử lý tài liệu; `ai_rag_engine` cung cấp truy xuất và tổng hợp câu trả lời cho nhánh artifact.
+
+| Thành phần             | Vai trò                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| **MongoDB**        | Nội dung/metadata tài liệu, trạng thái tác vụ, hội thoại, phiên đăng nhập. |
+| **Neo4j**          | Cấu trúc và quan hệ giữa các thực thể pháp lý để mở rộng ngữ cảnh.      |
+| **MinIO**          | File tài liệu gốc và đối tượng đã xuất bản.                                 |
+| **Redis + Celery** | Hàng đợi và worker xử lý tài liệu ngoài luồng request.                        |
+| **Qdrant**         | Kho vector tùy chọn cho đường truy xuất dùng embedding.                          |
+
+### Luồng hỏi đáp
+
+![Luồng hỏi đáp](image_of_project/fig-qa-pipeline-v2.png)
+
+1. Giao diện gửi câu hỏi và nguồn dữ liệu đã chọn đến `POST /api/v1/rag/query`.
+2. Backend tìm đoạn hoặc văn bản liên quan. Với kho đã nạp, hệ thống truy vấn dữ liệu sản phẩm và có thể mở rộng theo quan hệ Neo4j. Với chế độ artifact, engine hỗ trợ BM25, dense/hybrid, graph và rerank theo cấu hình.
+3. Các căn cứ được xếp hạng và gắn thông tin nguồn. Nếu bật dịch vụ LLM, hệ thống tổng hợp câu trả lời từ ngữ cảnh này; khi không tổng hợp được, API vẫn có đường trả lời dựa trên căn cứ và thông báo trạng thái.
+4. Giao diện hiển thị câu trả lời, trích dẫn và liên kết quay về văn bản khi có dữ liệu tương ứng.
+
+**Kho ứng dụng** là dữ liệu đã import/ingest vào các dịch vụ lưu trữ. **Artifact benchmark** là các file chunks/nodes/edges và báo cáo được dựng cho thực nghiệm. Khởi động container không tự tạo các tập dữ liệu đó.
+
+### Luồng nạp tài liệu
+
+![Luồng nạp tài liệu](image_of_project/fig-ingest-flow-v2.png)
+
+1. Người có quyền chọn file, chạy **preview** để đọc thử nội dung, metadata và cấu trúc điều/khoản; có thể chỉnh metadata.
+2. Sau khi xác nhận upload, backend trả `task_id` và gửi công việc qua Redis cho Celery worker.
+3. Worker xử lý file, lưu nội dung/metadata vào MongoDB, file vào MinIO và dữ liệu quan hệ vào Neo4j theo pipeline. Qdrant có thể tham gia nếu bật chỉ mục vector.
+4. Tài liệu vào hàng chờ duyệt. Người có quyền xuất bản hoặc từ chối, rồi có thể cập nhật hiệu lực và quan hệ phiên bản.
+
+## Cấu trúc repository
+
+```text
+Legal_system_QA/
+├── frontend_web/       # Giao diện HTML đang dùng, Nginx và API proxy
+├── backend_api/        # FastAPI: auth, chat, search/RAG, ingestion
+├── data_pipeline/      # Đọc, chuẩn hóa, parse, lưu và đồng bộ graph; Celery worker
+├── ai_rag_engine/       # Retrieval, graph expansion, rerank, answer synthesis
+├── scripts/             # Dựng dữ liệu, import, chạy benchmark, đánh giá
+├── configs/             # Cấu hình thí nghiệm
+├── shared_config/       # Đọc cấu hình và secret dùng chung
+├── architecture/        # Sơ đồ kiến trúc SVG
+├── image_of_project/    # Ảnh minh họa và ảnh giao diện
+├── infra/               # Dữ liệu runtime và cấu hình hạ tầng
+├── docker-compose.yml   # Các dịch vụ chạy cục bộ
+└── .env.keys.example    # Mẫu cấu hình key
 ```
 
-Then fill in the required provider keys. `.env.keys` is intentionally ignored by git.
+Xem thêm [sơ đồ luồng truy vấn](architecture/query_rag_flow.svg) và [sơ đồ dữ liệu lưu trữ](architecture/storage_data_model.svg).
 
-## Run With Docker
+## Chạy thử
 
-Start the backend stack:
+**Yêu cầu:** Docker và Docker Compose v2. Tính năng tổng hợp bằng LLM hoặc OCR qua dịch vụ ngoài cần key của nhà cung cấp tương ứng.
 
-```powershell
-docker compose up -d --build mongodb neo4j minio redis backend worker
-```
+1. Tạo file cấu hình cục bộ và điền key cần dùng:
 
-Start the HTML frontend as well:
+   ```bash
+   cp .env.keys.example .env.keys
+   ```
 
-```powershell
-docker compose --profile ui up -d --build
-```
+   Trên PowerShell dùng `Copy-Item .env.keys.example .env.keys`. File `.env.keys` được mount vào backend/worker và đã có trong `.gitignore`. Vẫn cần tạo file này để Compose mount dù chưa dùng dịch vụ ngoài.
 
-Open:
+2. Khởi động giao diện cùng các dịch vụ cốt lõi:
 
-- Frontend: `http://localhost:8501`
-- Backend API docs: `http://localhost:8000/docs`
-- MinIO console: `http://localhost:9001`
-- Neo4j browser: `http://localhost:7474`
+   ```bash
+   docker compose --profile ui up -d --build
+   ```
 
-Stop the stack:
+   Nếu dùng Qdrant, thêm `--profile vector` trước `up`.
 
-```powershell
-docker compose --profile ui down
-```
+3. Mở các địa chỉ:
 
-The local database state is stored under `infra/data/`, which is ignored and should not be pushed.
+   | Dịch vụ         | Địa chỉ                   |
+   | ----------------- | ---------------------------- |
+   | Giao diện        | http://localhost:8501        |
+   | API và Swagger   | http://localhost:8000/docs   |
+   | Kiểm tra backend | http://localhost:8000/health |
+   | Neo4j Browser     | http://localhost:7474        |
+   | MinIO Console     | http://localhost:9001        |
 
-## Data And Graph Import
+4. Dừng hệ thống:
 
-The source code is committed, but benchmark artifacts and local datasets are not. To use the TVPL product QA path on a fresh machine, restore or rebuild the benchmark artifacts under `artifacts/`, then import them into the runtime databases.
+   ```bash
+   docker compose --profile ui --profile vector down
+   ```
 
-Typical TVPL import flow inside the backend container:
+Dữ liệu runtime nằm trong `infra/data/` và không được commit. Một bản clone mới có thể mở được giao diện nhưng tìm kiếm/hỏi đáp cần dữ liệu ở bước tiếp theo.
 
-```powershell
+## Chuẩn bị dữ liệu
+
+Repository lưu source và script, không đóng gói toàn bộ corpus, artifact sinh ra hoặc database cục bộ. Trên máy mới, cần khôi phục dữ liệu runtime hoặc dựng/import lại dữ liệu phù hợp.
+
+Ví dụ, **sau khi đã có** artifact TVPL tại `artifacts/benchmark_artifacts/`, import văn bản và graph vào hệ thống:
+
+```bash
 docker compose exec backend python -m data_pipeline.artifact_import --dataset greennode_tvpl_retrieval_vn
 docker compose exec backend python -m data_pipeline.artifact_graph_import --dataset greennode_tvpl_retrieval_vn
 ```
 
-For large graph imports, use batching:
+Artifact lớn có thể cần import theo batch; xem tham số của `data_pipeline/artifact_graph_import.py`. Với tài liệu riêng, dùng trang **Quản trị tài liệu** theo trình tự preview → upload → theo dõi task → duyệt/xuất bản. Sau đó kiểm tra tìm kiếm và viewer trước khi thử hỏi đáp.
 
-```powershell
-docker compose exec backend python -m data_pipeline.artifact_graph_import --dataset greennode_tvpl_retrieval_vn --limit-nodes 1000 --offset-nodes 0 --skip-relations
-docker compose exec backend python -m data_pipeline.artifact_graph_import --dataset greennode_tvpl_retrieval_vn --skip-nodes --limit-relations 500 --offset-relations 0
-```
+## Nghiên cứu và đánh giá
 
-Increase offsets until all node bindings and relations are imported.
+Các script trong `scripts/` và cấu hình trong `configs/` hỗ trợ so sánh cách truy xuất, chất lượng căn cứ và câu trả lời. Ví dụ cấu hình đánh giá ba nhánh TVPL: [`configs/experiments/tvpl_three_way_llm_judge.yaml`](configs/experiments/tvpl_three_way_llm_judge.yaml). Kết quả sinh dưới `artifacts/` là dữ liệu cục bộ, không có sẵn sau khi clone.
 
-## Research Evaluation
+Ảnh và sơ đồ ở trên mô tả **luồng thiết kế và giao diện**, không đại diện cho số liệu đánh giá. Chỉ nên trích dẫn kết quả benchmark cùng đúng corpus, cấu hình và lần chạy.
 
-The project includes scripts for retrieval and answer evaluation. Example three-way answer evaluation:
+## Video demo
 
-```powershell
-python scripts/evaluate_artifact_answers.py --config configs/experiments/tvpl_three_way_llm_judge.yaml
-python scripts/evaluate_artifact_llm_judge.py --config configs/experiments/tvpl_three_way_llm_judge.yaml --sample-limit 100
-python scripts/select_llm_judge_examples.py --config configs/experiments/tvpl_three_way_llm_judge.yaml --top-n 8 --require-clean-legal-query
-```
-
-Generated results are written under `artifacts/` and are ignored by git.
-
-## Development Notes
-
-- Keep `.env.keys` local. Commit only `.env.keys.example`.
-- Do not commit `infra/data/`, `artifacts/`, downloaded datasets, generated reports, or notebook scratch files.
-- The current product-facing frontend is `frontend_web/`.
-- The Streamlit app in `frontend_ui/` is retained for legacy comparison and fallback only.
-- If the UI returns authentication errors, configure the backend auth variables or use the expected admin/user credentials for the local environment.
-
-## Useful Paths
-
-- `docker-compose.yml`: primary local orchestration file.
-- `backend_api/routers/`: API route definitions.
-- `frontend_web/app.js`: frontend state, rendering, and API integration.
-- `data_pipeline/artifact_import.py`: import benchmark artifact corpus into product schema.
-- `data_pipeline/artifact_graph_import.py`: import artifact graph bindings/relations into Neo4j runtime.
-- `configs/experiments/tvpl_three_way_llm_judge.yaml`: three-way TVPL evaluation config.
+Link YouTube: _Sẽ cập nhật sau khi video được đăng._

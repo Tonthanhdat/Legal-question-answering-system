@@ -34,6 +34,16 @@ desktop.ini
 Thumbs.db
 .DS_Store
 
+# Local assistant and cloud credentials
+/.agents/
+/.codex/
+/.aws/
+
+# Legacy frontend and duplicate/generated images
+/frontend_ui/
+/img_architecture/
+/image_of_project/preview/
+
 # Logs and temporary files
 *.log
 *.tmp

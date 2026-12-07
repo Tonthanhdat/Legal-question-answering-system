@@ -1,10 +1,10 @@
 # Frontend Web
 
-Frontend HTML/CSS/JS mới của dự án nằm ở thư mục này.
+Frontend HTML/CSS/JS đang được sử dụng của dự án nằm ở thư mục này.
 
 ## Mục tiêu
 
-- thay thế dần `frontend_ui/app.py` dùng Streamlit
+- phục vụ giao diện chính qua Nginx
 - giữ nguyên backend API hiện tại
 - bám đúng các use case product đã có:
   - hỏi đáp pháp luật
@@ -23,5 +23,3 @@ Frontend HTML/CSS/JS mới của dự án nằm ở thư mục này.
 ## Ghi chú
 
 - backend contract không đổi
-- `frontend_ui/` vẫn được giữ lại như bản legacy/fallback
-- nếu cần rollback, chỉ cần đổi `docker-compose.yml` quay về `./frontend_ui/Dockerfile`

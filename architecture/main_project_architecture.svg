@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L10,3 L0,6 Z" fill="#475569"/></marker>
+    <style>
+      .bg{fill:#f8fafc}.title{font:700 32px Inter,Arial,sans-serif;fill:#0f172a}.sub{font:400 16px Inter,Arial,sans-serif;fill:#475569}
+      .h{font:700 20px Inter,Arial,sans-serif;fill:#0f172a}.t{font:500 16px Inter,Arial,sans-serif;fill:#334155}.small{font:400 14px Inter,Arial,sans-serif;fill:#475569}
+      .box{stroke-width:2;rx:16}.ui{fill:#e0f2fe;stroke:#0284c7}.api{fill:#ede9fe;stroke:#7c3aed}.pipe{fill:#dcfce7;stroke:#16a34a}.store{fill:#fff7ed;stroke:#ea580c}.queue{fill:#fef3c7;stroke:#d97706}
+      .line{stroke:#475569;stroke-width:2.5;fill:none;marker-end:url(#arrow)}.dash{stroke:#64748b;stroke-width:2;stroke-dasharray:7 7;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect class="bg" width="1600" height="1000"/>
+  <text class="title" x="70" y="64">Main Project Architecture — Vietnamese Legal QA System</text>
+  <text class="sub" x="70" y="94">Product runtime for legal document management, search, and citation grounded question answering</text>
+
+  <rect class="box ui" x="70" y="175" width="300" height="220"/>
+  <text class="h" x="105" y="218">Web application</text>
+  <text class="t" x="105" y="254">frontend_web</text>
+  <text class="small" x="105" y="280">Nginx serves the single page app</text>
+  <text class="small" x="105" y="310">Legal Q&amp;A and chat history</text>
+  <text class="small" x="105" y="336">Document search and viewer</text>
+  <text class="small" x="105" y="362">Administration and review queue</text>
+
+  <rect class="box api" x="475" y="155" width="370" height="260"/>
+  <text class="h" x="515" y="200">FastAPI backend</text>
+  <text class="t" x="515" y="236">backend_api</text>
+  <text class="small" x="515" y="270">Authentication and user sessions</text>
+  <text class="small" x="515" y="298">Chat sessions and saved turns</text>
+  <text class="small" x="515" y="326">Document search, detail, and downloads</text>
+  <text class="small" x="515" y="354">Upload, preview, review, and publication</text>
+  <text class="small" x="515" y="382">RAG query endpoint with grounded citations</text>
+
+  <rect class="box pipe" x="940" y="150" width="300" height="270"/>
+  <text class="h" x="980" y="195">Legal RAG engine</text>
+  <text class="t" x="980" y="232">Query routing and law type detection</text>
+  <text class="t" x="980" y="262">Lexical and vector retrieval</text>
+  <text class="t" x="980" y="292">Legal graph expansion</text>
+  <text class="t" x="980" y="322">Citation ranking and grounding trace</text>
+  <text class="t" x="980" y="352">Optional LLM answer synthesis</text>
+  <text class="small" x="980" y="390">ai_rag_engine</text>
+
+  <rect class="box store" x="1310" y="125" width="220" height="125"/>
+  <text class="h" x="1345" y="168">MongoDB</text>
+  <text class="small" x="1345" y="198">documents, articles, clauses</text>
+  <text class="small" x="1345" y="222">chat, jobs, auth sessions</text>
+  <rect class="box store" x="1310" y="290" width="220" height="125"/>
+  <text class="h" x="1345" y="333">Neo4j</text>
+  <text class="small" x="1345" y="363">legal document graph</text>
+  <text class="small" x="1345" y="387">citations and relationships</text>
+  <rect class="box store" x="1310" y="455" width="220" height="125"/>
+  <text class="h" x="1345" y="498">MinIO</text>
+  <text class="small" x="1345" y="528">uploaded source files</text>
+  <text class="small" x="1345" y="552">staging and published objects</text>
+
+  <rect class="box queue" x="475" y="560" width="370" height="190"/>
+  <text class="h" x="515" y="605">Background ingestion</text>
+  <text class="t" x="515" y="642">Redis broker + Celery worker</text>
+  <text class="small" x="515" y="674">extract text → parse law → enrich metadata</text>
+  <text class="small" x="515" y="704">persist document, graph, and retrieval data</text>
+  <text class="small" x="515" y="732">track task status and failures</text>
+
+  <rect class="box pipe" x="940" y="560" width="300" height="190"/>
+  <text class="h" x="980" y="605">Document lifecycle</text>
+  <text class="t" x="980" y="642">Upload and preview</text>
+  <text class="t" x="980" y="672">Review pending</text>
+  <text class="t" x="980" y="702">Publish or reject</text>
+  <text class="small" x="980" y="732">active, expired, superseded, draft</text>
+
+  <rect class="box store" x="1310" y="625" width="220" height="125"/>
+  <text class="h" x="1345" y="668">Qdrant</text>
+  <text class="small" x="1345" y="698">optional chunk embeddings</text>
+  <text class="small" x="1345" y="722">dense retrieval index</text>
+
+  <path class="line" d="M370 285 H475"/>
+  <path class="line" d="M845 285 H940"/>
+  <path class="line" d="M1240 220 H1310"/>
+  <path class="line" d="M1240 330 H1310"/>
+  <path class="line" d="M1240 380 C1290 380 1280 515 1310 515"/>
+  <path class="line" d="M660 415 V560"/>
+  <path class="line" d="M845 655 H940"/>
+  <path class="line" d="M1090 420 V560"/>
+  <path class="line" d="M1240 680 H1310"/>
+  <path class="dash" d="M660 750 V830"/>
+
+  <rect class="box api" x="70" y="825" width="1460" height="90"/>
+  <text class="h" x="105" y="862">Typical user journey</text>
+  <text class="small" x="105" y="891">Upload a legal document → review and publish → ask a question → retrieve legal passages and related sources → return an answer with citations and source links</text>
+
+  <text class="small" x="385" y="270">HTTP /api/v1</text><text class="small" x="860" y="270">RAG request</text><text class="small" x="1260" y="205">read/write</text><text class="small" x="675" y="500">enqueue</text>
+</svg>
