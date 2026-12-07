@@ -22,7 +22,6 @@ const API_PREFIX = "/api/v1";
 const ROOT_PAGES = {
   chat: "Hỏi đáp pháp luật",
   documents: "Văn bản pháp luật",
-  benchmarks: "Benchmark artifact",
   admin: "Quản trị tài liệu",
 };
 const TVPL_DEMO_COLLECTION_TITLE = "TVPL seed corpus";
@@ -77,7 +76,9 @@ const PUBLICATION_LABELS = {
 };
 
 const state = {
-  page: location.hash.replace("#", "") || DEFAULT_PAGE,
+  page: Object.hasOwn(ROOT_PAGES, location.hash.replace("#", ""))
+    ? location.hash.replace("#", "")
+    : DEFAULT_PAGE,
   flashes: [],
   healthStatus: null,
   authStatus: null,
@@ -95,7 +96,7 @@ const state = {
     synthesize: true,
     lawType: "auto",
   },
-  pendingChatQuery: DEFAULT_CHAT_QUERY,
+  pendingChatQuery: "",
   chatSeedDocument: null,
   search: {
     query: "",
@@ -356,12 +357,13 @@ function friendlyApiErrorMessage(status, detail, path) {
 }
 
 function setPage(page) {
+  if (!Object.hasOwn(ROOT_PAGES, page)) return;
+  if (page === "chat") {
+    state.pendingChatQuery = "";
+  }
   state.page = page;
   location.hash = page;
   render();
-  if (page === "benchmarks") {
-    void loadBenchmarkReports();
-  }
   if (page === "admin") {
     void loadReviewQueue();
   }
@@ -551,6 +553,7 @@ function clearChatHistory() {
   state.latestRag = null;
   state.activeChatSessionId = "";
   state.chatSeedDocument = null;
+  state.pendingChatQuery = "";
   render();
 }
 
@@ -569,6 +572,7 @@ function clearSelectedDocument() {
 async function runChatQuery(query, { useSeed = true } = {}) {
   if (!query.trim() || state.chatLoading) return;
   state.chatLoading = true;
+  state.pendingChatQuery = "";
   render();
   const payload = {
     query: query.trim(),
@@ -600,7 +604,6 @@ async function runChatQuery(query, { useSeed = true } = {}) {
     };
     state.chatHistory.push(entry);
     state.latestRag = response;
-    state.pendingChatQuery = query.trim();
     const sessionId = await createSessionIfNeeded(query.trim(), "system");
     if (sessionId) {
       await api(`/chat/sessions/${sessionId}/turns`, {
@@ -2152,8 +2155,6 @@ function renderPageContent() {
   switch (state.page) {
     case "documents":
       return renderDocumentsPage();
-    case "benchmarks":
-      return renderBenchmarkPage();
     case "admin":
       return renderAdminPage();
     case "chat":
@@ -2243,6 +2244,15 @@ function bindEvents() {
     const value = document.getElementById("chat-query-input")?.value || "";
     await runChatQuery(value);
   });
+  document.getElementById("chat-query-input")?.addEventListener("input", (event) => {
+    state.pendingChatQuery = event.target.value;
+  });
+  document.getElementById("chat-query-input")?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      document.getElementById("chat-form")?.requestSubmit();
+    }
+  });
   document.querySelector("[data-action='smoke-test']")?.addEventListener("click", () => runChatQuery(DEFAULT_CHAT_QUERY));
   document.querySelector("[data-action='summarize-seed']")?.addEventListener("click", () => {
     if (!state.chatSeedDocument) return;
@@ -2262,8 +2272,6 @@ function bindEvents() {
     button.addEventListener("click", async () => {
       const query = button.dataset.query || "";
       if (!query) return;
-      state.pendingChatQuery = query;
-      render();
       await runChatQuery(query);
     });
   });
@@ -2428,6 +2436,9 @@ function findDocumentById(docId) {
 
 async function bootstrap() {
   try {
+    if (!Object.hasOwn(ROOT_PAGES, location.hash.replace("#", "") || DEFAULT_PAGE)) {
+      location.hash = DEFAULT_PAGE;
+    }
     render();
     await Promise.all([
       fetchRootAndHealth(),
@@ -2437,9 +2448,6 @@ async function bootstrap() {
       runDocumentSearch(),
       loadLibraryBrowse(),
     ]);
-    if (state.page === "benchmarks") {
-      await loadBenchmarkReports();
-    }
     if (state.page === "admin") {
       await loadReviewQueue();
     }
@@ -2451,7 +2459,14 @@ async function bootstrap() {
 
 window.addEventListener("hashchange", () => {
   const hashPage = location.hash.replace("#", "") || DEFAULT_PAGE;
+  if (!Object.hasOwn(ROOT_PAGES, hashPage)) {
+    location.hash = DEFAULT_PAGE;
+    return;
+  }
   if (hashPage !== state.page) {
+    if (hashPage === "chat") {
+      state.pendingChatQuery = "";
+    }
     state.page = hashPage;
     render();
   }

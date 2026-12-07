@@ -9,7 +9,6 @@ Frontend HTML/CSS/JS đang được sử dụng của dự án nằm ở thư m�
 - bám đúng các use case product đã có:
   - hỏi đáp pháp luật
   - văn bản pháp luật
-  - benchmark artifact
   - quản trị tài liệu
 
 ## Kiến trúc
