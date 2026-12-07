@@ -1,153 +1,153 @@
-# Legal System QA — Hỏi đáp pháp luật Việt Nam có dẫn nguồn
+# Legal System QA — Vietnamese Legal Question Answering with Citations
 
-Legal System QA hỗ trợ tìm kiếm văn bản pháp luật, hỏi đáp dựa trên văn bản và quản lý quá trình đưa tài liệu mới vào kho. Câu trả lời kèm căn cứ để người dùng mở lại nguồn. Dự án cũng có nhánh nghiên cứu để so sánh BM25, dense/hybrid retrieval, mở rộng đồ thị và rerank.
+Legal System QA supports legal document search, source-grounded Q&A, and the ingestion of new documents. Answers include citations that users can follow back to the source. The repository also contains research tools for comparing BM25, dense and hybrid retrieval, graph expansion, and reranking.
 
-> Đây là nguyên mẫu phục vụ học tập và nghiên cứu. Kết quả phụ thuộc vào dữ liệu đã nạp và cấu hình đang chạy; cần kiểm tra văn bản được dẫn trước khi áp dụng vào tình huống thực tế.
+> This is a learning and research prototype. Results depend on the available data and configuration. Check the cited legal documents before relying on an answer in practice.
 
-![Tổng quan hệ thống](image_of_project/fig-system-overview-v2.png)
+![System overview](image_of_project/fig-system-overview-v2.png)
 
-## Mục lục
+## Contents
 
-- [Tính năng](#tính-năng)
-- [Kiến trúc và cách hoạt động](#kiến-trúc-và-cách-hoạt-động)
-- [Cấu trúc repository](#cấu-trúc-repository)
-- [Chạy thử](#chạy-thử)
-- [Chuẩn bị dữ liệu](#chuẩn-bị-dữ-liệu)
-- [Nghiên cứu và đánh giá](#nghiên-cứu-và-đánh-giá)
-- [Video demo](#video-demo)
+- [Features](#features)
+- [Architecture and how it works](#architecture-and-how-it-works)
+- [Repository structure](#repository-structure)
+- [Quick start](#quick-start)
+- [Preparing data](#preparing-data)
+- [Research and evaluation](#research-and-evaluation)
+- [Demo video](#demo-video)
 
-## Tính năng
+## Features
 
-| Khu vực                         | Chức năng chính                                                                                                                                                                             |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hỏi đáp pháp luật** | Đặt câu hỏi, xem câu trả lời và trích dẫn, mở văn bản liên quan, lưu và tìm lại hội thoại. Giao diện cho phép chọn nguồn dữ liệu và một số cấu hình truy xuất. |
-| **Văn bản pháp luật**  | Tìm kiếm và lọc văn bản, duyệt kho, đọc nội dung theo điều/khoản, xem thông tin hiệu lực, tải hoặc xuất tài liệu khi dữ liệu hỗ trợ.                                  |
-| **Quản trị tài liệu**  | Xem trước file/metadata, tải tài liệu lên, theo dõi tác vụ, duyệt tài liệu chờ xuất bản và cập nhật trạng thái hiệu lực theo quyền truy cập.                           |
-| **Benchmark artifact**     | Xem báo cáo thực nghiệm đã tạo và thử các phương án truy xuất trên artifact đã chuẩn bị.                                                                                    |
+| Area | Main capabilities |
+| --- | --- |
+| **Legal Q&A** | Ask questions, inspect answers and citations, open related documents, and revisit saved conversations. The interface offers data-source and retrieval settings. |
+| **Legal documents** | Search and filter documents, browse the collection, read articles and clauses, inspect validity information, and download or export documents when supported. |
+| **Document administration** | Preview files and metadata, upload documents, monitor tasks, review documents awaiting publication, and update validity status according to access permissions. |
+| **Benchmark artifacts** | View generated experiment reports and try retrieval methods on prepared artifacts. |
 
-### Giao diện
+### Interface
 
-| Hỏi đáp và căn cứ                                       | Tìm kiếm và đọc văn bản                                  |
-| ------------------------------------------------------------- | --------------------------------------------------------------- |
-| ![Giao diện hỏi đáp](image_of_project/fig-ui-chat1.1.png) | ![Giao diện xem văn bản](image_of_project/fig-ui-viewer.png) |
+| Q&A and citations | Document search and viewer |
+| --- | --- |
+| ![Q&A interface](image_of_project/fig-ui-chat1.1.png) | ![Document viewer](image_of_project/fig-ui-viewer.png) |
 
-| Xem trước, nạp tài liệu                                      | Theo dõi tác vụ và tài liệu                                        |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| ![Giao diện nạp tài liệu](image_of_project/fig-ui-ingest.png) | ![Giao diện theo dõi tài liệu](image_of_project/fig-ui-task-doc.png) |
+| Document preview and ingestion | Tasks and documents |
+| --- | --- |
+| ![Document ingestion interface](image_of_project/fig-ui-ingest.png) | ![Task and document interface](image_of_project/fig-ui-task-doc.png) |
 
-Các ảnh là màn hình minh họa được lưu trong repository; nội dung thực tế tùy dữ liệu và cấu hình đang chạy.
+These screenshots are stored in the repository. The running interface depends on its data and configuration.
 
-## Kiến trúc và cách hoạt động
+## Architecture and how it works
 
-![Kiến trúc ứng dụng](architecture/main_project_architecture.svg)
+![Application architecture](architecture/main_project_architecture.svg)
 
-Giao diện `frontend_web` là ứng dụng HTML/CSS/JavaScript được Nginx phục vụ. Các yêu cầu `/api` đi đến `backend_api` (FastAPI), nơi điều phối tài khoản, hội thoại, tìm kiếm, hỏi đáp và quản trị tài liệu. `data_pipeline` xử lý tài liệu; `ai_rag_engine` cung cấp truy xuất và tổng hợp câu trả lời cho nhánh artifact.
+`frontend_web` is an HTML, CSS, and JavaScript application served by Nginx. Requests to `/api` reach `backend_api` (FastAPI), which handles accounts, conversations, search, Q&A, and document administration. `data_pipeline` processes documents; `ai_rag_engine` provides retrieval and answer synthesis for the artifact research path.
 
-| Thành phần             | Vai trò                                                                                |
-| ------------------------ | --------------------------------------------------------------------------------------- |
-| **MongoDB**        | Nội dung/metadata tài liệu, trạng thái tác vụ, hội thoại, phiên đăng nhập. |
-| **Neo4j**          | Cấu trúc và quan hệ giữa các thực thể pháp lý để mở rộng ngữ cảnh.      |
-| **MinIO**          | File tài liệu gốc và đối tượng đã xuất bản.                                 |
-| **Redis + Celery** | Hàng đợi và worker xử lý tài liệu ngoài luồng request.                        |
-| **Qdrant**         | Kho vector tùy chọn cho đường truy xuất dùng embedding.                          |
+| Component | Role |
+| --- | --- |
+| **MongoDB** | Stores document content and metadata, task state, conversations, and login sessions. |
+| **Neo4j** | Stores legal entities and relationships for graph-based context expansion. |
+| **MinIO** | Stores original files and published objects. |
+| **Redis + Celery** | Queues and processes document tasks outside the HTTP request. |
+| **Qdrant** | Optional vector store for embedding-based retrieval. |
 
-### Luồng hỏi đáp
+### Q&A flow
 
-![Luồng hỏi đáp](image_of_project/fig-qa-pipeline-v2.png)
+![Q&A flow](image_of_project/fig-qa-pipeline-v2.png)
 
-1. Giao diện gửi câu hỏi và nguồn dữ liệu đã chọn đến `POST /api/v1/rag/query`.
-2. Backend tìm đoạn hoặc văn bản liên quan. Với kho đã nạp, hệ thống truy vấn dữ liệu sản phẩm và có thể mở rộng theo quan hệ Neo4j. Với chế độ artifact, engine hỗ trợ BM25, dense/hybrid, graph và rerank theo cấu hình.
-3. Các căn cứ được xếp hạng và gắn thông tin nguồn. Nếu bật dịch vụ LLM, hệ thống tổng hợp câu trả lời từ ngữ cảnh này; khi không tổng hợp được, API vẫn có đường trả lời dựa trên căn cứ và thông báo trạng thái.
-4. Giao diện hiển thị câu trả lời, trích dẫn và liên kết quay về văn bản khi có dữ liệu tương ứng.
+1. The interface sends a question and selected data source to `POST /api/v1/rag/query`.
+2. The backend retrieves relevant passages or documents. For ingested data, it searches the application stores and may expand context through Neo4j relationships. In artifact mode, the engine supports BM25, dense or hybrid retrieval, graph expansion, and reranking according to configuration.
+3. Evidence is ranked and linked to its source. When an LLM service is enabled, the system synthesizes an answer from that context. If synthesis is unavailable, the API can still return an evidence-based response with status information.
+4. The interface displays the answer, citations, and links back to the corresponding documents when available.
 
-**Kho ứng dụng** là dữ liệu đã import/ingest vào các dịch vụ lưu trữ. **Artifact benchmark** là các file chunks/nodes/edges và báo cáo được dựng cho thực nghiệm. Khởi động container không tự tạo các tập dữ liệu đó.
+**Application data** consists of documents imported or ingested into the storage services. **Benchmark artifacts** are chunk, node, edge, and report files prepared for experiments. Starting the containers does not create these datasets automatically.
 
-### Luồng nạp tài liệu
+### Document ingestion flow
 
-![Luồng nạp tài liệu](image_of_project/fig-ingest-flow-v2.png)
+![Document ingestion flow](image_of_project/fig-ingest-flow-v2.png)
 
-1. Người có quyền chọn file, chạy **preview** để đọc thử nội dung, metadata và cấu trúc điều/khoản; có thể chỉnh metadata.
-2. Sau khi xác nhận upload, backend trả `task_id` và gửi công việc qua Redis cho Celery worker.
-3. Worker xử lý file, lưu nội dung/metadata vào MongoDB, file vào MinIO và dữ liệu quan hệ vào Neo4j theo pipeline. Qdrant có thể tham gia nếu bật chỉ mục vector.
-4. Tài liệu vào hàng chờ duyệt. Người có quyền xuất bản hoặc từ chối, rồi có thể cập nhật hiệu lực và quan hệ phiên bản.
+1. An authorized user selects a file and runs **preview** to inspect its text, metadata, and article or clause structure. Metadata can be adjusted.
+2. After upload is confirmed, the backend returns a `task_id` and queues the job through Redis for a Celery worker.
+3. The worker processes the file and stores content and metadata in MongoDB, the original file in MinIO, and legal relationships in Neo4j. Qdrant may also be used when vector indexing is enabled.
+4. The document enters the review queue. An authorized user can publish or reject it, then update its validity and version relationships.
 
-## Cấu trúc repository
+## Repository structure
 
 ```text
 Legal_system_QA/
-├── frontend_web/       # Giao diện HTML đang dùng, Nginx và API proxy
-├── backend_api/        # FastAPI: auth, chat, search/RAG, ingestion
-├── data_pipeline/      # Đọc, chuẩn hóa, parse, lưu và đồng bộ graph; Celery worker
-├── ai_rag_engine/       # Retrieval, graph expansion, rerank, answer synthesis
-├── scripts/             # Dựng dữ liệu, import, chạy benchmark, đánh giá
-├── configs/             # Cấu hình thí nghiệm
-├── shared_config/       # Đọc cấu hình và secret dùng chung
-├── architecture/        # Sơ đồ kiến trúc SVG
-├── image_of_project/    # Ảnh minh họa và ảnh giao diện
-├── infra/               # Dữ liệu runtime và cấu hình hạ tầng
-├── docker-compose.yml   # Các dịch vụ chạy cục bộ
-└── .env.keys.example    # Mẫu cấu hình key
+├── frontend_web/       # Active HTML frontend, Nginx, and API proxy
+├── backend_api/        # FastAPI: authentication, chat, search/RAG, ingestion
+├── data_pipeline/      # Extraction, parsing, normalization, storage, graph sync, Celery worker
+├── ai_rag_engine/       # Retrieval, graph expansion, reranking, answer synthesis
+├── scripts/             # Data preparation, import, benchmarks, evaluation
+├── configs/             # Experiment configurations
+├── shared_config/       # Shared configuration and secret loading
+├── architecture/        # SVG architecture diagrams
+├── image_of_project/    # Illustrations and interface screenshots
+├── infra/               # Infrastructure configuration and runtime data
+├── docker-compose.yml   # Local service orchestration
+└── .env.keys.example    # Key configuration template
 ```
 
-Xem thêm [sơ đồ luồng truy vấn](architecture/query_rag_flow.svg) và [sơ đồ dữ liệu lưu trữ](architecture/storage_data_model.svg).
+See also the [query flow diagram](architecture/query_rag_flow.svg) and [storage data model](architecture/storage_data_model.svg).
 
-## Chạy thử
+## Quick start
 
-**Yêu cầu:** Docker và Docker Compose v2. Tính năng tổng hợp bằng LLM hoặc OCR qua dịch vụ ngoài cần key của nhà cung cấp tương ứng.
+**Requirements:** Docker and Docker Compose v2. LLM synthesis and external OCR services require the corresponding provider keys.
 
-1. Tạo file cấu hình cục bộ và điền key cần dùng:
+1. Create a local configuration file and add any required keys:
 
    ```bash
    cp .env.keys.example .env.keys
    ```
 
-   Trên PowerShell dùng `Copy-Item .env.keys.example .env.keys`. File `.env.keys` được mount vào backend/worker và đã có trong `.gitignore`. Vẫn cần tạo file này để Compose mount dù chưa dùng dịch vụ ngoài.
+   In PowerShell, use `Copy-Item .env.keys.example .env.keys`. The backend and worker mount `.env.keys`, which is covered by `.gitignore`. Create the file even if no external service is enabled.
 
-2. Khởi động giao diện cùng các dịch vụ cốt lõi:
+2. Start the interface and core services:
 
    ```bash
    docker compose --profile ui up -d --build
    ```
 
-   Nếu dùng Qdrant, thêm `--profile vector` trước `up`.
+   To use Qdrant, add `--profile vector` before `up`.
 
-3. Mở các địa chỉ:
+3. Open the services:
 
-   | Dịch vụ         | Địa chỉ                   |
-   | ----------------- | ---------------------------- |
-   | Giao diện        | http://localhost:8501        |
-   | API và Swagger   | http://localhost:8000/docs   |
-   | Kiểm tra backend | http://localhost:8000/health |
-   | Neo4j Browser     | http://localhost:7474        |
-   | MinIO Console     | http://localhost:9001        |
+   | Service | Address |
+   | --- | --- |
+   | Interface | http://localhost:8501 |
+   | API and Swagger UI | http://localhost:8000/docs |
+   | Backend health check | http://localhost:8000/health |
+   | Neo4j Browser | http://localhost:7474 |
+   | MinIO Console | http://localhost:9001 |
 
-4. Dừng hệ thống:
+4. Stop the services:
 
    ```bash
    docker compose --profile ui --profile vector down
    ```
 
-Dữ liệu runtime nằm trong `infra/data/` và không được commit. Một bản clone mới có thể mở được giao diện nhưng tìm kiếm/hỏi đáp cần dữ liệu ở bước tiếp theo.
+Runtime data is stored in `infra/data/` and is not committed. A fresh clone can start the interface, but search and Q&A require data to be prepared as described below.
 
-## Chuẩn bị dữ liệu
+## Preparing data
 
-Repository lưu source và script, không đóng gói toàn bộ corpus, artifact sinh ra hoặc database cục bộ. Trên máy mới, cần khôi phục dữ liệu runtime hoặc dựng/import lại dữ liệu phù hợp.
+The repository contains source code and scripts, but does not bundle the full corpus, generated artifacts, or local databases. On a new machine, restore the runtime data or rebuild and import the relevant datasets.
 
-Ví dụ, **sau khi đã có** artifact TVPL tại `artifacts/benchmark_artifacts/`, import văn bản và graph vào hệ thống:
+For example, **after** TVPL artifacts have been placed in `artifacts/benchmark_artifacts/`, import their documents and graph into the application:
 
 ```bash
 docker compose exec backend python -m data_pipeline.artifact_import --dataset greennode_tvpl_retrieval_vn
 docker compose exec backend python -m data_pipeline.artifact_graph_import --dataset greennode_tvpl_retrieval_vn
 ```
 
-Artifact lớn có thể cần import theo batch; xem tham số của `data_pipeline/artifact_graph_import.py`. Với tài liệu riêng, dùng trang **Quản trị tài liệu** theo trình tự preview → upload → theo dõi task → duyệt/xuất bản. Sau đó kiểm tra tìm kiếm và viewer trước khi thử hỏi đáp.
+Large artifacts may need to be imported in batches; see the options in `data_pipeline/artifact_graph_import.py`. For individual files, use **Document administration** to preview, upload, monitor the task, and review or publish the document. Then check search and the viewer before trying Q&A.
 
-## Nghiên cứu và đánh giá
+## Research and evaluation
 
-Các script trong `scripts/` và cấu hình trong `configs/` hỗ trợ so sánh cách truy xuất, chất lượng căn cứ và câu trả lời. Ví dụ cấu hình đánh giá ba nhánh TVPL: [`configs/experiments/tvpl_three_way_llm_judge.yaml`](configs/experiments/tvpl_three_way_llm_judge.yaml). Kết quả sinh dưới `artifacts/` là dữ liệu cục bộ, không có sẵn sau khi clone.
+Scripts in `scripts/` and settings in `configs/` support comparisons of retrieval methods, evidence quality, and answers. One example is the [three-way TVPL evaluation configuration](configs/experiments/tvpl_three_way_llm_judge.yaml). Generated results under `artifacts/` are local data and are not included in a fresh clone.
 
-Ảnh và sơ đồ ở trên mô tả **luồng thiết kế và giao diện**, không đại diện cho số liệu đánh giá. Chỉ nên trích dẫn kết quả benchmark cùng đúng corpus, cấu hình và lần chạy.
+The screenshots and diagrams above illustrate the system design and interface; they are not evaluation results. Benchmark numbers should be reported together with their corpus, configuration, and run.
 
-## Video demo
+## Demo video
 
-Link YouTube: _Sẽ cập nhật sau khi video được đăng._
+YouTube link: _To be added after the video is published._
