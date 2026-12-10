@@ -117,3 +117,7 @@ The repository contains source code and scripts, but does not bundle the full do
 To add individual files, use **Document administration** to preview, upload, monitor the task, and review or publish each document. Then check search and the document viewer before trying Q&A. For a larger collection, use the import utilities in `data_pipeline/` and `scripts/`.
 
 ## Demo video
+
+[![Watch the Legal System QA demo](https://img.youtube.com/vi/s6Hbs4uMkTI/0.jpg)](https://www.youtube.com/watch?v=s6Hbs4uMkTI)
+
+Click the preview image to watch the demo on YouTube.
